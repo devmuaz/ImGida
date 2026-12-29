@@ -2,6 +2,8 @@
 set -euo pipefail
 
 workspace="${GITHUB_WORKSPACE:-$PWD}"
+# Pass Windows workspace paths to CMake with forward slashes.
+workspace="${workspace//\\//}"
 version_ref="${IMGIDA_VERSION_REF:-}"
 mode="${1:-}"
 

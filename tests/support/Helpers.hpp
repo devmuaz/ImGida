@@ -17,7 +17,12 @@ namespace ImGida::Tests {
         draw.AddRectFilled({center.x - half, center.y - half}, {center.x + half, center.y + half}, tint);
     }
 
-    // Inspect only geometry emitted by the submitted item. Leave room for the AA fringe.
+    // Approximate edge normalization on x86 can push antialiased vertices just past the fringe.
+    inline float BorderFringe(float scale) {
+        return std::max(1.f, scale) + .01f;
+    }
+
+    // Inspect only geometry emitted by the submitted item.
     inline bool FocusBorder(const Content& submit, ImVec4 color) {
         auto& vertices = ImGui::GetWindowDrawList()->VtxBuffer;
         const int start = vertices.Size;
@@ -25,7 +30,7 @@ namespace ImGida::Tests {
         const auto a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
         const auto ink = ImGui::GetColorU32(color);
         bool border = false;
-        const float fringe = std::max(1.f, ImGui::GetStyle().FontScaleDpi);
+        const float fringe = BorderFringe(ImGui::GetStyle().FontScaleDpi);
         for (int i = start; i < vertices.Size; ++i) {
             const auto& v = vertices[i];
             if (!(v.col & IM_COL32_A_MASK))

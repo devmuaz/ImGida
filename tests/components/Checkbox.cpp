@@ -1,5 +1,6 @@
 #include "Interactions.hpp"
 #include "support/Check.hpp"
+#include "support/Helpers.hpp"
 #include "support/Host.hpp"
 
 #include <ImGida/Checkbox.hpp>
@@ -21,12 +22,13 @@ namespace ImGida::Tests {
             const auto a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
             label = {b.x - 4, (a.y + b.y) / 2};
             Check(b.y - a.y == 32 * scale, "checkbox keeps its hit target across validation states");
+            const float fringe = BorderFringe(scale);
             bool ring = false, errorLabel = false;
             for (int i = start; i < vertices.Size; ++i) {
                 const auto& vertex = vertices[i];
                 if (!(vertex.col & IM_COL32_A_MASK))
                     continue;
-                ring |= vertex.pos.x < a.x - scale;
+                ring |= vertex.pos.x < a.x - fringe;
                 errorLabel |=
                     vertex.pos.x > a.x + 24 * scale && vertex.col == ImGui::GetColorU32(theme.destructive);
             }

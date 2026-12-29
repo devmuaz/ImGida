@@ -24,6 +24,11 @@ if(NOT TARGET "${IMGIDA_IMGUI_TARGET}")
     )
 endif()
 
+# Apply UTF-8 to ImGida, the gallery and tests after compiler detection.
+if(MSVC OR CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+    add_compile_options(/utf-8)
+endif()
+
 # Each public component has a matching header and implementation.
 set(ImGida_components
     Alert
