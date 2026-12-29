@@ -15,7 +15,7 @@ namespace ImGida::Tests {
         Host host;
         static ImVec2 glyph;
         static float glyphSize;
-        constexpr Icon probe = [](ImDrawList&, ImVec2 center, float diameter, ImU32) {
+        static constexpr Icon probe = [](ImDrawList&, ImVec2 center, float diameter, ImU32) {
             glyph = center;
             glyphSize = diameter;
         };
@@ -91,7 +91,7 @@ namespace ImGida::Tests {
     void BadgeLink(float scale) {
         Host host;
         static ImVec2 glyph;
-        constexpr Icon probe = [](ImDrawList&, ImVec2 center, float, ImU32) {
+        static constexpr Icon probe = [](ImDrawList&, ImVec2 center, float, ImU32) {
             glyph = center;
         };
         ImVec2 center{};

@@ -54,6 +54,10 @@ add_executable(ImGidaInteractionTests Main.cpp support/Host.cpp ${interaction_su
 target_include_directories(ImGidaInteractionTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(ImGidaInteractionTests PRIVATE ImGida::ImGida)
 target_compile_options(ImGidaInteractionTests PRIVATE ${ImGida_warnings})
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    # The RUN macro in Main.cpp uses C++20 __VA_OPT__.
+    target_compile_options(ImGidaInteractionTests PRIVATE /Zc:preprocessor)
+endif()
 
 # Keep the test executable at its existing build location.
 set_target_properties(ImGidaInteractionTests PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}")

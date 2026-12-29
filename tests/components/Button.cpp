@@ -14,7 +14,7 @@ namespace ImGida::Tests {
     void ButtonExamples(float scale) {
         Host host;
         static float diameter;
-        constexpr Icon probe = [](ImDrawList&, ImVec2, float size, ImU32) {
+        static constexpr Icon probe = [](ImDrawList&, ImVec2, float size, ImU32) {
             diameter = size;
         };
         const Content sizes = [&] {

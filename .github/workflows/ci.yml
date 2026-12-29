@@ -1,10 +1,9 @@
 name: CI
 
 on:
-  push:
-    branches: ["**"]
-
   pull_request:
+    branches: [main]
+
   workflow_call:
     inputs:
       version-ref:
@@ -21,6 +20,7 @@ defaults:
 
 jobs:
   build:
+    if: github.event_name != 'pull_request' || github.head_ref != github.base_ref
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false

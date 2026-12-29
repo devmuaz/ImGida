@@ -10,10 +10,11 @@ ImGida is an independent C++20 UI kit for Dear ImGui with 39 components, light a
 
 The design of ImGida's components was heavily inspired by [shadcn/ui](https://ui.shadcn.com/).
 
-<p align="center">
-  <a href="docs/gallery/dark.png"><img src="docs/gallery/dark.png" alt="ImGida Gallery showing the Button Group menu in dark mode" width="51%" align="middle"></a>
-  <a href="docs/gallery/light.png"><img src="docs/gallery/light.png" alt="ImGida Gallery showing the Button Group menu in light mode" width="47%" align="middle"></a>
-</p>
+## Gallery preview
+
+|                                                  Dark mode                                                   |                                                   Light mode                                                    |
+| :----------------------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------------------: |
+| [![ImGida Gallery showing the Button Group menu in dark mode](docs/gallery/dark.png)](docs/gallery/dark.png) | [![ImGida Gallery showing the Button Group menu in light mode](docs/gallery/light.png)](docs/gallery/light.png) |
 
 ## From clay tablets to immediate mode
 

@@ -102,7 +102,7 @@ namespace ImGida::Tests {
         ImGui::GetStyle().FontSizeBase = 14;
         ImGui::GetStyle().FontScaleDpi = scale;
         static ImVec2 iconPos;
-        constexpr Icon probe = [](ImDrawList&, ImVec2 center, float, ImU32) {
+        static constexpr Icon probe = [](ImDrawList&, ImVec2 center, float, ImU32) {
             iconPos = center;
         };
         bool open = false, enabled = true, disabled = false, child = false, grandchild = false;
