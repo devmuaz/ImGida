@@ -1,0 +1,20 @@
+#include <ImGida/Textarea.hpp>
+#include "detail/TextEditor.hpp"
+#include <algorithm>
+#include <limits>
+
+namespace ImGida {
+    bool Textarea(std::string_view id, std::string& value, const InputOptions& opt, float height) {
+        return Detail::Editor(id, value, opt, std::max(1.0f, height), false);
+    }
+
+    bool Textarea(std::string_view id, std::string& value, const InputOptions& opt, TextareaResize resize) {
+        const float line = ImGui::GetFontSize() / Detail::ThemeSelection::Current().scale;
+        resize.minHeight =
+            std::max(resize.minHeight, line + 2 * Detail::textareaPaddingY + Detail::gripHeight);
+        resize.maxHeight = resize.maxHeight > 0 ? std::max(resize.minHeight, resize.maxHeight)
+                                                : std::numeric_limits<float>::max();
+        const float height = std::clamp(resize.height, resize.minHeight, resize.maxHeight);
+        return Detail::Editor(id, value, opt, height, false, &resize);
+    }
+} // namespace ImGida

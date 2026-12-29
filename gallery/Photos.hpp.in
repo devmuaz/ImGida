@@ -1,0 +1,13 @@
+#pragma once
+namespace GalleryPhotos {
+    // Three 160 × 160 thumbnails, each tightly packed RGB8.
+    inline constexpr unsigned char office[] = {
+        @officePhotos@
+    };
+    static_assert(sizeof(office) == 3 * 160 * 160 * 3);
+    // Four 96 × 96 RGB8 profile images in the order documented in assets/README.md.
+    inline constexpr unsigned char avatars[] = {
+        @avatarPhotos@
+    };
+    static_assert(sizeof(avatars) == 4 * 96 * 96 * 3);
+} // namespace GalleryPhotos

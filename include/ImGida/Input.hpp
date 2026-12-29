@@ -1,0 +1,69 @@
+#pragma once
+
+#include <string>
+#include <string_view>
+
+namespace ImGida {
+
+    /// Shared presentation and editing settings for text fields.
+    struct InputOptions {
+        /// Null-terminated UTF-8 hint displayed when the editor is empty.
+        const char* placeholder = "";
+
+        /// Width in logical pixels. Zero fills the available row.
+        float width = 0.0f;
+
+        /// Dim the editor and suppress editing and focus.
+        bool disabled = false;
+
+        /// Allow text selection and copying while preventing edits.
+        bool readOnly = false;
+
+        /// Highlight the border to show a validation error. The host validates the value.
+        bool invalid = false;
+
+        /// Mask single-line text on screen. The caller's string still contains the original text.
+        bool password = false;
+    };
+
+    /// Edit a single line with Dear ImGui selection, undo, clipboard and input method support. Click or Tab
+    /// to focus. Long lines scroll horizontally with the caret.
+    ///
+    /// @param id Stable ID for the editor, unique in the current ImGui ID scope.
+    /// @param[in,out] value Caller-owned UTF-8 text to edit. Preserve it across frames.
+    /// @param options Hint, width, validation appearance and editing rules.
+    /// @return True in a frame where the editor changes the text.
+    [[nodiscard]] bool Input(std::string_view id, std::string& value, const InputOptions& options = {});
+
+    /// Presentation of the trigger for a host-provided file picker.
+    struct FileInputOptions {
+        /// Width in logical pixels. Zero fills the available row.
+        float width = 0;
+
+        /// Dim the trigger and suppress pointer and keyboard activation.
+        bool disabled = false;
+
+        /// Draw the validation border.
+        bool invalid = false;
+
+        /// Label for the leading action, drawn in the medium font.
+        std::string_view buttonText = "Choose File";
+
+        /// Text to display when the filename is empty.
+        std::string_view placeholder = "No file chosen";
+    };
+
+    /// Draw a file selection trigger. The host opens the picker and supplies the chosen name on the next
+    /// frame. The control never accesses the file.
+    ///
+    /// @param id Stable ID for the file trigger, unique in the current ImGui ID scope.
+    /// @param filename Display name to show. Hover a shortened name to read it in full.
+    /// @param options Trigger labels, width, disabled state and validation appearance.
+    /// @return True in the frame a pointer or keyboard action activates the control.
+    [[nodiscard]] bool FileInput(
+        std::string_view id,
+        std::string_view filename,
+        const FileInputOptions& options = {}
+    );
+
+} // namespace ImGida

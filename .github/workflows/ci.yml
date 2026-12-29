@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+
+  pull_request:
+  workflow_call:
+    inputs:
+      version-ref:
+        description: Release tag to pass to CMake. Regular builds use Git history.
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2022]
+    env:
+      IMGIDA_VERSION_REF: ${{ inputs.version-ref }}
+
+    steps:
+      - name: Check out source and version history
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Set up build environment
+        run: bash .github/scripts/ci/setup-host.sh
+
+      - name: Configure CMake
+        run: bash .github/scripts/ci/configure.sh
+
+      - name: Check formatting
+        if: runner.os == 'Linux'
+        run: cmake --build build/ci --target imgida-format-check
+
+      - name: Test version handling
+        if: runner.os == 'Linux'
+        run: python3 -B .github/scripts/ci/version.py
+
+      - name: Build library, gallery and tests
+        run: cmake --build build/ci --config Release --parallel 4
+
+      - name: Test interactions
+        run: ctest --test-dir build/ci -C Release --output-on-failure --no-tests=error
+
+      - name: Test installed package
+        run: bash .github/scripts/ci/test-consumer.sh installed
+
+      - name: Test FetchContent from this checkout
+        if: runner.os == 'Linux'
+        run: bash .github/scripts/ci/test-consumer.sh from-source

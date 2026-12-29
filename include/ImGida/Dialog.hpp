@@ -1,0 +1,84 @@
+#pragma once
+
+#include <ImGida/Composition.hpp>
+
+namespace ImGida {
+
+    /// Horizontal placement for the pinned footer actions.
+    enum class DialogFooterAlign {
+        /// Align actions to the left.
+        Start,
+
+        /// Align actions to the right.
+        End
+    };
+
+    /// Layout and controls for a modal dialog.
+    struct DialogOptions {
+        /// Requested panel width in logical pixels, limited by the viewport.
+        float width = 384;
+
+        /// Show the close button in the upper-right corner. Escape and backdrop dismissal remain available
+        /// when hidden.
+        bool showCloseButton = true;
+
+        /// A positive height in logical pixels gives the body a scroll region limited by the available space.
+        /// Zero fits the body to its content.
+        float scrollHeight = 0;
+
+        /// Draw actions pinned below the body, outside its scroll region. Use ImGui::SameLine() between
+        /// adjacent buttons.
+        Content footer{};
+
+        /// Align the pinned actions within the footer.
+        DialogFooterAlign footerAlign = DialogFooterAlign::End;
+    };
+
+    /// Submit this modal every frame. Opening requests focus for the first focusable control in the body.
+    /// Escape, the corner button or a click on the backdrop dismisses it.
+    ///
+    /// @param id Stable ID for the dialog, unique in the current ImGui ID scope.
+    /// @param title Wrapping heading at the top of the dialog.
+    /// @param description Muted text below the heading. Leave empty to omit it.
+    /// @param[in,out] open Set true to present the dialog. Dismissal sets it to false.
+    /// @param body Submit controls while open. The callback may set open to false to dismiss the dialog.
+    /// @param width Requested panel width in logical pixels, limited by the viewport.
+    void Dialog(
+        std::string_view id,
+        std::string_view title,
+        std::string_view description,
+        bool& open,
+        const Content& body,
+        float width = 384.0f
+    );
+
+    /// Submit a modal with optional scrolling and a pinned footer every frame. Escape or a backdrop click
+    /// dismisses it even when the corner button is hidden.
+    ///
+    /// @param id Stable ID for the dialog, unique in the current ImGui ID scope.
+    /// @param title Wrapping heading at the top of the dialog.
+    /// @param description Muted text below the heading. Leave empty to omit it.
+    /// @param[in,out] open Set true to present the dialog. Dismissal sets it to false.
+    /// @param body Submit controls while open. The callback may set open to false to dismiss the dialog.
+    /// @param options Panel width, corner button, scroll region and footer settings.
+    void Dialog(
+        std::string_view id,
+        std::string_view title,
+        std::string_view description,
+        bool& open,
+        const Content& body,
+        const DialogOptions& options
+    );
+
+    /// Draw a wrapping paragraph using the dialog body line spacing.
+    ///
+    /// @param text Literal UTF-8 paragraph. Empty text takes no space.
+    void DialogParagraph(std::string_view text);
+
+    /// Draw a right-aligned tinted footer at the end of a non-scrolling body. Use DialogOptions::footer to
+    /// pin actions below a scrolling body.
+    ///
+    /// @param actions Draw the action buttons. Use ImGui::SameLine() between adjacent buttons.
+    void DialogFooter(const Content& actions);
+
+} // namespace ImGida

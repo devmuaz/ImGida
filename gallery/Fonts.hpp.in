@@ -1,0 +1,21 @@
+#pragma once
+
+namespace GalleryFonts {
+
+    inline constexpr unsigned char light[] = {
+        @GeistLight@
+    };
+
+    inline constexpr unsigned char regular[] = {
+        @GeistRegular@
+    };
+
+    inline constexpr unsigned char medium[] = {
+        @GeistMedium@
+    };
+
+    inline constexpr unsigned char bold[] = {
+        @GeistBold@
+    };
+
+} // namespace GalleryFonts

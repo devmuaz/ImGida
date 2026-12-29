@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cmake -S . -B build/ci \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DIMGIDA_BUILD_GALLERY=ON \
+  -DIMGIDA_BUILD_TESTS=ON \
+  -DIMGIDA_ENABLE_WARNINGS=ON \
+  -DIMGIDA_ENABLE_TOOLS=ON \
+  -DIMGIDA_VERSION_OVERRIDE="${IMGIDA_VERSION_REF:-}"
