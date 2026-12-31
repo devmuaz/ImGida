@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [v0.2.0](https://github.com/devmuaz/ImGida/releases/tag/v0.2.0) — 2026-12-31
+
 ### Added
 
 - Application windows, callback-based layouts, containers, typography, sidebar navigation and resizable split panes.
