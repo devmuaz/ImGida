@@ -12,4 +12,7 @@ namespace ImGida {
     /// @param width Width in logical pixels. Zero fills the available row.
     void Progress(float value, std::string_view label = {}, float width = 0.0f);
 
+    /// Animate progress changes using a stable ID. Honors the theme's motion preference.
+    void Progress(std::string_view id, float value, std::string_view label = {}, float width = 0.0f);
+
 } // namespace ImGida

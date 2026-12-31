@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ImGida/Style.hpp>
+
 #include <ImGida/Button.hpp>
 #include <ImGida/Composition.hpp>
 #include <initializer_list>
@@ -41,6 +43,9 @@ namespace ImGida {
 
         /// Draw dividers between filled buttons. Outline buttons already have borders.
         bool separator = false;
+
+        /// Override the active theme and enclosing style scopes for this instance.
+        Style style{};
     };
 
     /// Draw joined actions. Click or press Space or Enter on a focused action. Hover a shortened label to

@@ -22,6 +22,8 @@ namespace Gallery {
 
     using FontWeights = std::span<ImFont* const>;
 
+    void DrawSourceCode(const char* code, const ImGida::Theme& theme, ImFont* font, float scale);
+
     struct Sample {
         bool (*draw)(const ImGida::Theme&, float, FontWeights, ImFont*, const GalleryImages&);
         const char* name;
@@ -116,6 +118,15 @@ namespace Gallery {
         ) const;
     };
 
+    void DrawCustomizationPage(const ImGida::Theme& theme, ImFont* codeFont, float scale);
+    void DrawLayoutPage(const ImGida::Theme& theme, ImFont* codeFont, float scale);
+    void DrawTypographyPage(const ImGida::Theme& theme, ImFont* codeFont, float scale);
+    void DrawWindowPage(const ImGida::Theme& theme, ImFont* codeFont, float scale);
+    void DrawSplitterPage(const ImGida::Theme& theme, ImFont* codeFont, float scale);
+    void DrawFormsPage(const ImGida::Theme& theme, ImFont* codeFont, float scale);
+    void DrawDisclosurePage(const ImGida::Theme& theme, ImFont* codeFont, float scale);
+    void DrawFeedbackPage(const ImGida::Theme& theme, ImFont* codeFont, float scale);
+    void DrawNavigationPage(const ImGida::Theme& theme, ImFont* codeFont, float scale);
     void DrawBadgePage(const ImGida::Theme& theme, ImFont* codeFont, float scale);
     void DrawButtonPage(const ImGida::Theme& theme, ImFont* codeFont, float scale);
     void DrawCheckboxPage(const ImGida::Theme& theme, ImFont* codeFont, float scale);

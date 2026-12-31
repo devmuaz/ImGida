@@ -1,4 +1,5 @@
 #include "ChoiceControl.hpp"
+#include <ImGida/Behavior.hpp>
 #include "Primitives.hpp"
 #include "Icons.hpp"
 #include <algorithm>
@@ -6,23 +7,29 @@
 
 namespace ImGida::Detail {
     namespace {
-        struct Interaction {
+        struct ChoiceInteraction {
             bool changed;
             bool visible;
             bool hovered;
             bool pressed;
             bool invalid;
 
-            ColorPair Colors(const InteractiveColors& palette) const {
-                return {pressed   ? palette.pressed
-                        : hovered ? palette.hovered
-                                  : palette.resting.background,
-                        palette.resting.foreground};
+            ColorPair Colors(const InteractiveColors& palette, bool selected) const {
+                auto input = Behavior::LastItem(changed);
+                input.selected = selected;
+                input.invalid = invalid;
+                const auto paint = CurrentStyle().Resolve(input);
+                return {paint.background.value_or(
+                            pressed   ? palette.pressed
+                            : hovered ? palette.hovered
+                                      : palette.resting.background
+                        ),
+                        paint.foreground.value_or(palette.resting.foreground)};
             }
         };
 
         // One navigation target covers the control and its label, including a whole choice card.
-        Interaction Submit(const char* widget, ImVec2 size, const ToggleOptions& options) {
+        ChoiceInteraction Submit(const char* widget, ImVec2 size, const ToggleOptions& options) {
             const ImGuiID expected = ImGui::GetID(widget);
             ImGui::PushItemFlag(ImGuiItemFlags_ButtonRepeat, false);
             const bool activated = ImGui::InvisibleButton(widget, size, ImGuiButtonFlags_EnableNav);
@@ -42,13 +49,13 @@ namespace ImGida::Detail {
             float scale,
             const Theme& theme,
             CheckState value,
-            Interaction state
+            ChoiceInteraction state
         ) {
             auto& draw = *ImGui::GetWindowDrawList();
             const bool marked = value != CheckState::Unchecked;
             const InteractiveColors unmarked{
                 {theme.inputFill, theme.text}, theme.neutral.resting.background, theme.neutral.pressed};
-            const auto colors = state.Colors(marked ? theme.accent : unmarked);
+            const auto colors = state.Colors(marked ? theme.accent : unmarked, marked);
             const float rounding = theme.metrics.checkboxRadius * scale;
             if (state.invalid)
                 ValidationRing(min, max, rounding, scale, theme);
@@ -93,12 +100,12 @@ namespace ImGida::Detail {
             float scale,
             const Theme& theme,
             bool on,
-            Interaction state
+            ChoiceInteraction state
         ) {
             if (track.width <= 0 || track.height <= 0)
                 return;
             auto& draw = *ImGui::GetWindowDrawList();
-            const auto colors = state.Colors(on ? theme.accent : theme.switchOff);
+            const auto colors = state.Colors(on ? theme.accent : theme.switchOff, on);
             const ImVec2 max{min.x + track.width, min.y + track.height};
             const float radius = track.height / 2;
             if (state.invalid)
@@ -106,12 +113,7 @@ namespace ImGida::Detail {
             Pill(draw, min, max, ImGui::GetColorU32(colors.background));
 
             const float target = on ? 1.f : 0.f;
-            auto* storage = ImGui::GetStateStorage();
-            const auto key = ImGui::GetID("thumb offset");
-            float position = storage->GetFloat(key, target);
-            const float step = ImGui::GetIO().DeltaTime / 0.12f;
-            position += std::clamp(target - position, -step, step);
-            storage->SetFloat(key, position);
+            const float position = Animate("thumb offset", target, theme.motion.fast, theme.motion.easing);
             const ImVec2 thumb{min.x + radius + (track.width - track.height) * position, min.y + radius};
             draw.AddCircleFilled(
                 thumb, std::max(0.f, radius - track.inset), ImGui::GetColorU32(colors.foreground),
@@ -140,7 +142,7 @@ namespace ImGida::Detail {
             float radius,
             const ThemeSelection& style,
             bool selected,
-            const Interaction& state,
+            const ChoiceInteraction& state,
             bool focused
         ) {
             const auto& [t, s] = style;
@@ -185,7 +187,10 @@ namespace ImGida::Detail {
         const float gap =
             text.Empty() ? 0.f : (isSwitch ? theme.metrics.switchGap : theme.metrics.checkboxGap) * scale;
         const float natural = std::ceil(glyph.width + gap + text.Width());
-        const float width = std::clamp(natural, 1.f, std::max(1.f, ImGui::GetContentRegionAvail().x));
+        const float width = std::clamp(
+            CurrentStyle().width ? *CurrentStyle().width * scale : natural, 1.f,
+            std::max(1.f, ImGui::GetContentRegionAvail().x)
+        );
 
         const ControlScope scope{id, theme.metrics.radius * scale, {}, options.disabled, 0.5f};
         const auto state = Submit(isSwitch ? "##ImGidaSwitch" : "##ImGidaCheckbox", {width, height}, options);
@@ -193,6 +198,15 @@ namespace ImGida::Detail {
             value = value == CheckState::Checked ? CheckState::Unchecked : CheckState::Checked;
         if (!state.visible)
             return state.changed;
+
+        auto input = Behavior::LastItem(state.changed);
+        input.selected = value != CheckState::Unchecked;
+        input.invalid = state.invalid;
+        StateOpacity opacity(CurrentStyle().Resolve(input));
+        if (options.render) {
+            options.render({input, Draw{}, label, scale, isSwitch ? Component::Switch : Component::Checkbox});
+            return state.changed;
+        }
 
         const auto min = ImGui::GetItemRectMin();
         if (glyph.width > 0 && glyph.height > 0) {
@@ -240,7 +254,8 @@ namespace ImGida::Detail {
         const bool radio = kind == FieldKind::Radio;
         const auto [theme, scale] = ThemeSelection::Current();
         const float available = std::max(1.f, ImGui::GetContentRegionAvail().x);
-        const float width = options.width > 0 ? std::clamp(options.width * scale, 1.f, available) : available;
+        const float requested = CurrentStyle().width.value_or(options.width);
+        const float width = requested > 0 ? std::clamp(requested * scale, 1.f, available) : available;
         const float padding = options.card ? std::min(11 * scale, width / 4) : 0;
         auto track =
             radio ? Track{16 * scale, 16 * scale, 0} : TrackFor(theme.metrics, options.control.size, scale);
@@ -257,14 +272,15 @@ namespace ImGida::Detail {
         const float header = std::max(track.height, std::round(ImGui::GetFontSize() * 20 / 14));
         const bool hasDescription = !options.description.empty() && textWidth > 0;
         const float offset = header + (hasDescription ? 2 * scale : 0);
-        const float body =
-            options.card && hasDescription ? TextBlock(options.description, helperWidth, line, true).y : 0;
+        const float body = (options.card || options.fullRow) && hasDescription
+                               ? TextBlock(options.description, helperWidth, line, true).y
+                               : 0;
         const float height = 2 * padding + offset + body;
         const float rounding = theme.metrics.radius * scale;
         const ControlScope scope{id, rounding, {}, options.control.disabled, 0.5f};
 
         // A plain field keeps its helper text outside the hit target. Cards include the full body.
-        const bool separate = hasDescription && !options.card;
+        const bool separate = hasDescription && !options.card && !options.fullRow;
         if (separate) {
             ImGui::BeginGroup();
             ImGui::PushStyleVarY(ImGuiStyleVar_ItemSpacing, 0);
@@ -272,14 +288,19 @@ namespace ImGida::Detail {
         const auto state = Submit(radio ? "##radio" : "##ImGidaSwitch", {width, height}, options.control);
         if (state.changed)
             on = radio || !on;
-        if (state.visible) {
+        if (state.visible && options.render) {
+            auto input = Behavior::LastItem(state.changed);
+            input.selected = on;
+            input.invalid = state.invalid;
+            options.render({input, Draw{}, label, scale, Component::SwitchField});
+        } else if (state.visible) {
             const auto min = ImGui::GetItemRectMin(), max = ImGui::GetItemRectMax();
             if (options.card) {
                 auto* draw = ImGui::GetWindowDrawList();
                 const auto fill = state.pressed         ? theme.neutral.pressed
                                   : state.hovered && on ? theme.neutral.hovered
                                   : on || state.hovered ? theme.neutral.resting.background
-                                                        : ImVec4{};
+                                                        : Color{};
                 const auto edge = state.invalid ? theme.destructive : on ? theme.focus : theme.border;
                 draw->AddRectFilled(min, max, ImGui::GetColorU32(fill), rounding);
                 draw->AddRect(
@@ -295,8 +316,9 @@ namespace ImGida::Detail {
                     FocusBorder(min, max, rounding, state.invalid ? theme.destructive : theme.focus, scale);
             } else {
                 DrawSwitch(
-                    {right - track.width, start.y + (header - track.height) / 2}, track, scale, theme, on,
-                    state
+                    {right - track.width,
+                     start.y + (header + (options.fullRow ? body : 0) - track.height) / 2},
+                    track, scale, theme, on, state
                 );
             }
             {
@@ -305,7 +327,7 @@ namespace ImGida::Detail {
                     Label(label), start, textWidth, header, state.invalid ? theme.destructive : theme.text
                 );
             }
-            if (options.card && hasDescription)
+            if ((options.card || options.fullRow) && hasDescription)
                 TextBlock(
                     options.description, helperWidth, line, true, {start.x, start.y + offset},
                     ImGui::GetColorU32(theme.mutedText)

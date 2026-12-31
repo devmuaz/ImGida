@@ -55,7 +55,7 @@ bool InputGroupButton(const ImGida::Theme& theme, float scale) {
     }
 
     auto compact = theme;
-    compact.metrics.standard = {inlineActionSize, 4, 3};
+    compact.components[Component::Button] = {.height = inlineActionSize, .padding = Padding{4, 3}};
     auto pill = compact;
     pill.metrics.radius = 16;
     pill.neutral.hovered = theme.neutral.pressed;

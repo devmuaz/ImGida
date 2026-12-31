@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ImGida/Style.hpp>
+
 #include <ImGida/Composition.hpp>
 
 namespace ImGida {
@@ -38,6 +40,9 @@ namespace ImGida {
 
         /// Grace period in seconds for crossing the gap between trigger and card.
         float closeDelay = .18f;
+
+        /// Override the active theme and enclosing style scopes for this instance.
+        Style style{};
     };
 
     /// Attach a delayed preview to the preceding item each frame. Hovering the card keeps it visible. Pointer

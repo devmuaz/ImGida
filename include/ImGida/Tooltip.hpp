@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ImGida/Style.hpp>
+
 #include <ImGida/Theme.hpp>
 #include <optional>
 #include <span>
@@ -54,6 +56,9 @@ namespace ImGida {
         /// Borrowed keycap labels. Nonempty keycaps take precedence over the plain shortcut. The hint is
         /// omitted if space is tight.
         std::span<const std::string_view> keys{};
+
+        /// Override the active theme and enclosing style scopes for this instance.
+        Style style{};
     };
 
     /// Call immediately after the trigger each frame. Hover, including over disabled items, or keyboard focus

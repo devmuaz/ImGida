@@ -1,4 +1,5 @@
 #include <ImGida/Attachment.hpp>
+#include <ImGida/Theme.hpp>
 #include "detail/Icons.hpp"
 #include <ImGida/Spinner.hpp>
 #include "detail/Primitives.hpp"
@@ -70,6 +71,7 @@ namespace ImGida {
         std::string_view description,
         const AttachmentOptions& opt
     ) {
+        ComponentScope componentScope(Component::Attachment, opt.style);
         Detail::Skin skin(id);
         const auto& [t, s] = skin.style;
         const bool vertical = opt.orientation == Orientation::Vertical;
@@ -183,6 +185,7 @@ namespace ImGida {
     }
 
     AttachmentEvent AttachmentGroup(std::string_view id, std::span<const AttachmentEntry> entries) {
+        ComponentScope componentScope(Component::Attachment);
         if (entries.empty())
             return {};
         Detail::Skin skin(id);

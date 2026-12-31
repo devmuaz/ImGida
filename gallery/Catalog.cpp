@@ -1,5 +1,6 @@
 #include "Catalog.hpp"
 #include "GalleryStyle.hpp"
+#include "SidebarItem.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -7,15 +8,18 @@
 #include <Lucide/ImGui/AlignLeft.hpp>
 #include <Lucide/ImGui/AppWindow.hpp>
 #include <Lucide/ImGui/BadgeCheck.hpp>
+#include <Lucide/ImGui/Bell.hpp>
 #include <Lucide/ImGui/ChevronsUpDown.hpp>
 #include <Lucide/ImGui/CircleDot.hpp>
 #include <Lucide/ImGui/CircleUser.hpp>
 #include <Lucide/ImGui/Columns2.hpp>
 #include <Lucide/ImGui/Command.hpp>
+#include <Lucide/ImGui/GripVertical.hpp>
 #include <Lucide/ImGui/Group.hpp>
 #include <Lucide/ImGui/Inbox.hpp>
 #include <Lucide/ImGui/KeyRound.hpp>
 #include <Lucide/ImGui/Keyboard.hpp>
+#include <Lucide/ImGui/LayoutGrid.hpp>
 #include <Lucide/ImGui/LayoutList.hpp>
 #include <Lucide/ImGui/ListChecks.hpp>
 #include <Lucide/ImGui/ListFilter.hpp>
@@ -28,18 +32,23 @@
 #include <Lucide/ImGui/Minus.hpp>
 #include <Lucide/ImGui/Moon.hpp>
 #include <Lucide/ImGui/MousePointerClick.hpp>
+#include <Lucide/ImGui/Palette.hpp>
+#include <Lucide/ImGui/PanelLeft.hpp>
 #include <Lucide/ImGui/PanelTop.hpp>
 #include <Lucide/ImGui/PanelsTopLeft.hpp>
 #include <Lucide/ImGui/Paperclip.hpp>
 #include <Lucide/ImGui/Search.hpp>
+#include <Lucide/ImGui/SlidersHorizontal.hpp>
 #include <Lucide/ImGui/SquareCheck.hpp>
 #include <Lucide/ImGui/SquareMenu.hpp>
 #include <Lucide/ImGui/SquareMousePointer.hpp>
 #include <Lucide/ImGui/Sun.hpp>
 #include <Lucide/ImGui/Table.hpp>
 #include <Lucide/ImGui/Table2.hpp>
+#include <Lucide/ImGui/Text.hpp>
 #include <Lucide/ImGui/TextCursorInput.hpp>
 #include <Lucide/ImGui/TextQuote.hpp>
+#include <Lucide/ImGui/TextSearch.hpp>
 #include <Lucide/ImGui/ToggleLeft.hpp>
 #include <Lucide/ImGui/TriangleAlert.hpp>
 #include <Lucide/ImGui/Type.hpp>
@@ -51,6 +60,13 @@ namespace Gallery {
         using namespace ImGida;
         // Display order also drives the compact picker and sidebar.
         constexpr Option entries[] = {
+            {"playground", "Theme Playground", false, "Customization", "", Lucide::ImGui::Palette},
+            {"customization", "Styling & behavior", false, "Customization", "",
+             Lucide::ImGui::SlidersHorizontal},
+            {"layout", "Layout", false, "Foundations", "", Lucide::ImGui::LayoutGrid},
+            {"typography", "Typography", false, "Foundations", "", Lucide::ImGui::Text},
+            {"window", "Window", false, "Foundations", "", Lucide::ImGui::AppWindow},
+            {"splitter", "Splitter", false, "Foundations", "", Lucide::ImGui::GripVertical},
             {"button", "Button", false, "Basic", "", Lucide::ImGui::MousePointerClick},
             {"badge", "Badge", false, "Basic", "", Lucide::ImGui::BadgeCheck},
             {"checkbox", "Checkbox", false, "Basic", "", Lucide::ImGui::SquareCheck},
@@ -61,6 +77,7 @@ namespace Gallery {
             {"toggle", "Toggle", false, "Basic", "", Lucide::ImGui::SquareMousePointer},
             {"buttons", "Button Group", false, "Basic", "", Lucide::ImGui::Columns2},
             {"toggles", "Toggle Group", false, "Basic", "", Lucide::ImGui::Group},
+            {"forms", "Form helpers", false, "Forms", "", Lucide::ImGui::TextSearch},
             {"input", "Input", false, "Forms", "", Lucide::ImGui::TextCursorInput},
             {"textarea", "Textarea", false, "Forms", "", Lucide::ImGui::AlignLeft},
             {"input-group", "Input Group", false, "Forms", "", Lucide::ImGui::PanelsTopLeft},
@@ -69,6 +86,8 @@ namespace Gallery {
             {"select", "Select", false, "Forms", "", Lucide::ImGui::ChevronsUpDown},
             {"combo", "Combobox", false, "Forms", "", Lucide::ImGui::ListFilter},
             {"radio", "Radio Group", false, "Forms", "", Lucide::ImGui::CircleDot},
+            {"disclosure", "Disclosure", false, "Display", "", Lucide::ImGui::ChevronsUpDown},
+            {"feedback", "Feedback", false, "Display", "", Lucide::ImGui::Bell},
             {"alert", "Alert", false, "Display", "", Lucide::ImGui::TriangleAlert},
             {"file", "Attachment", false, "Display", "", Lucide::ImGui::Paperclip},
             {"avatar", "Avatar", false, "Display", "", Lucide::ImGui::CircleUser},
@@ -79,6 +98,7 @@ namespace Gallery {
             {"progress", "Progress", false, "Display", "", Lucide::ImGui::Activity},
             {"table", "Table", false, "Display", "", Lucide::ImGui::Table},
             {"data-table", "Data Table", false, "Display", "", Lucide::ImGui::Table2},
+            {"navigation", "Sidebar", false, "Navigation", "", Lucide::ImGui::PanelLeft},
             {"path", "Breadcrumb", false, "Navigation", "", Lucide::ImGui::Waypoints},
             {"command", "Command", false, "Navigation", "", Lucide::ImGui::Command},
             {"menus", "Menubar", false, "Navigation", "", Lucide::ImGui::Menu},
@@ -91,6 +111,30 @@ namespace Gallery {
             {"popover", "Popover", false, "Overlays", "", Lucide::ImGui::MessageSquare},
             {"tooltip", "Tooltip", false, "Overlays", "", Lucide::ImGui::MessageCircle}};
         static_assert(std::size(entries) == static_cast<int>(Page::Tooltip) + 1);
+
+        // Grouped examples are discoverable by their public API names.
+        std::string_view SearchTerms(Page page) {
+            switch (page) {
+            case Page::Customization:
+                return "Style StyleScope Draw Behavior Animation Motion Renderer Theme";
+            case Page::Layout:
+                return "Stack Row Grid Flex Wrap Spacer Container Card Panel ScrollArea";
+            case Page::Typography:
+                return "Heading Text Paragraph Caption Link Code";
+            case Page::Window:
+                return "ChildWindow";
+            case Page::Forms:
+                return "SearchField NumberInput FormRow";
+            case Page::Disclosure:
+                return "Accordion Collapsible";
+            case Page::Feedback:
+                return "Skeleton Toast";
+            case Page::Navigation:
+                return "NavigationGroup NavigationItem";
+            default:
+                return {};
+            }
+        }
 
         bool Matches(std::string_view value, std::string_view filter) {
             return filter.empty() ||
@@ -110,28 +154,6 @@ namespace Gallery {
             if (!compact)
                 draw.AddText({end + 6 * s, p.y + 8 * s}, colors.muted, "Gallery");
             return end;
-        }
-
-        bool ComponentRow(const Option& entry, bool selected, const Palette& colors, float s) {
-            const auto a = ImGui::GetCursorScreenPos();
-            const bool clicked = ImGui::InvisibleButton(
-                entry.id, {ImGui::GetContentRegionAvail().x, 32 * s}, ImGuiButtonFlags_EnableNav
-            );
-            if (!ImGui::IsItemVisible())
-                return clicked;
-            auto& draw = *ImGui::GetWindowDrawList();
-            const auto b = ImGui::GetItemRectMax();
-            if (selected || ImGui::IsItemHovered())
-                draw.AddRectFilled(a, b, selected ? colors.selected : colors.hover, 7 * s);
-            if (ImGui::IsItemFocused() && ImGui::GetIO().NavVisible)
-                draw.AddRect(a, b, colors.accent, 7 * s, 0, s);
-            const float y = (a.y + b.y) / 2;
-            entry.icon(draw, {a.x + 18 * s, y}, 16 * s, selected ? colors.accent : colors.muted);
-            draw.AddText(
-                {a.x + 35 * s, y - ImGui::GetFontSize() / 2}, selected ? colors.accent : colors.text,
-                entry.label
-            );
-            return clicked;
         }
     } // namespace
 
@@ -212,7 +234,9 @@ namespace Gallery {
                 ImGui::SetScrollY(0);
             std::string_view group;
             for (const auto& entry : entries) {
-                if (!Matches(entry.label, filter) && !Matches(entry.group, filter))
+                const auto target = static_cast<Page>(&entry - entries);
+                if (!Matches(entry.label, filter) && !Matches(entry.group, filter) &&
+                    !Matches(SearchTerms(target), filter))
                     continue;
                 if (group != entry.group) {
                     if (!group.empty())
@@ -226,8 +250,7 @@ namespace Gallery {
                     ImGui::PopFont();
                     ImGui::Dummy({0, 24 * s});
                 }
-                const auto target = static_cast<Page>(&entry - entries);
-                if (ComponentRow(entry, page == target, colors, s))
+                if (SidebarItem(entry.id, entry.label, page == target, entry.icon))
                     page = target;
                 if (page == target && filter.empty() && reveal)
                     ImGui::SetScrollHereY();
@@ -246,6 +269,29 @@ namespace Gallery {
 
     void Catalog::Draw(const Theme& theme, float scale) {
         switch (page) {
+        case Page::Playground:
+#ifndef IMGIDA_PREVIEWS
+            playground.Draw(theme, codeFont, scale);
+#endif
+            return;
+        case Page::Customization:
+            return DrawCustomizationPage(theme, codeFont, scale);
+        case Page::Layout:
+            return DrawLayoutPage(theme, codeFont, scale);
+        case Page::Typography:
+            return DrawTypographyPage(theme, codeFont, scale);
+        case Page::Window:
+            return DrawWindowPage(theme, codeFont, scale);
+        case Page::Splitter:
+            return DrawSplitterPage(theme, codeFont, scale);
+        case Page::Forms:
+            return DrawFormsPage(theme, codeFont, scale);
+        case Page::Disclosure:
+            return DrawDisclosurePage(theme, codeFont, scale);
+        case Page::Feedback:
+            return DrawFeedbackPage(theme, codeFont, scale);
+        case Page::Navigation:
+            return DrawNavigationPage(theme, codeFont, scale);
         case Page::Button:
             return DrawButtonPage(theme, codeFont, scale);
         case Page::Badge:

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ImGida/Style.hpp>
+
 #include <ImGida/Composition.hpp>
 
 namespace ImGida {
@@ -44,6 +46,9 @@ namespace ImGida {
 
         /// Muted inline text following the title when space permits.
         std::string_view titleSuffix{};
+
+        /// Override the active theme and enclosing style scopes for this instance.
+        Style style{};
     };
 
     /// Compose a row with leading media and independently interactive actions. The row itself is passive.

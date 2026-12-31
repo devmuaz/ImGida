@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ImGida/Style.hpp>
+
 #include <ImGida/Composition.hpp>
 
 namespace ImGida {
@@ -50,6 +52,9 @@ namespace ImGida {
 
         /// Optional action invoked on link activation. The link leaves the decision pending.
         Content onLink{};
+
+        /// Override the active theme and enclosing style scopes for this instance.
+        Style style{};
     };
 
     /// Submit the prompt every frame. Cancel receives initial keyboard focus. Escape cancels and backdrop

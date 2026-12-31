@@ -175,7 +175,7 @@ namespace Gallery {
                            (name.starts_with("Command") && name != "CommandOverview") ||
                            name == "AvatarDropdown" || name == "BreadcrumbDropdown" ||
                            name == "ItemDropdown" || name == "SelectBasic" || name == "SelectGroups" ||
-                           name == "SelectScrollable") {
+                           name == "SelectScrollable" || name == "CustomPicker" || name == "WindowBasics") {
                     Click(x, y);
                 } else if (name == "InputOTPAlphanumeric" || name == "InputOTPControlled" ||
                            name == "InputOTPFourDigits") {
@@ -207,7 +207,8 @@ namespace Gallery {
         theme.mediumFont = medium;
         theme.canvas = ImGui::ColorConvertU32ToFloat4(IM_COL32(249, 250, 252, 255));
         ImGida::ThemeScope scope(theme);
-        for (int page = 0; page <= static_cast<int>(Page::Tooltip); ++page) {
+        for (int page = static_cast<int>(Page::Customization); page <= static_cast<int>(Page::Tooltip);
+             ++page) {
             catalog.page = static_cast<Page>(page);
             catalog.Draw(theme, 1);
         }

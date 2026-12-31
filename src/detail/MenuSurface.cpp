@@ -11,8 +11,8 @@ namespace ImGida::Detail {
         skin.Color(ImGuiCol_Border, t.border);
         skin.Var(ImGuiStyleVar_WindowPadding, {4 * s, 4 * s});
         skin.Var(ImGuiStyleVar_ItemSpacing, {0, 0});
-        skin.Var(ImGuiStyleVar_PopupRounding, 10 * s);
-        skin.Var(ImGuiStyleVar_PopupBorderSize, s);
+        skin.Var(ImGuiStyleVar_PopupRounding, t.metrics.popupRadius * s);
+        skin.Var(ImGuiStyleVar_PopupBorderSize, t.metrics.borderWidth * s);
     }
 
     void MenuContents(const Content& items, MenuKind kind, bool submenu) {

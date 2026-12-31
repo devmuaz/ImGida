@@ -14,7 +14,9 @@ namespace ImGida::Detail {
         float scale,
         const Theme& theme,
         float inset = 8,
-        bool stacked = false
+        bool stacked = false,
+        const Renderer& render = {},
+        Component component = Component::Select
     );
     bool PickerTrigger(
         Skin& skin,
@@ -23,6 +25,8 @@ namespace ImGida::Detail {
         float width,
         bool disabled,
         bool invalid,
-        bool pressedFill
+        bool pressedFill,
+        const Renderer& render = {},
+        Component component = Component::Select
     );
 } // namespace ImGida::Detail

@@ -51,6 +51,11 @@ file(CONFIGURE OUTPUT ExampleSources.hpp CONTENT "${example_header}" @ONLY)
 set(gallery_sources
     main.cpp
     Catalog.cpp
+    pages/CustomizationPage.cpp
+    pages/LayoutPage.cpp
+    pages/TypographyPage.cpp
+    pages/WindowPage.cpp
+    pages/SplitterPage.cpp
     pages/ButtonPage.cpp
     pages/BadgePage.cpp
     pages/CheckboxPage.cpp
@@ -61,6 +66,7 @@ set(gallery_sources
     pages/TogglePage.cpp
     pages/ButtonGroupPage.cpp
     pages/ToggleGroupPage.cpp
+    pages/FormsPage.cpp
     pages/InputPage.cpp
     pages/TextareaPage.cpp
     pages/InputGroupPage.cpp
@@ -69,6 +75,8 @@ set(gallery_sources
     pages/SelectPage.cpp
     pages/ComboboxPage.cpp
     pages/RadioGroupPage.cpp
+    pages/DisclosurePage.cpp
+    pages/FeedbackPage.cpp
     pages/AlertPage.cpp
     pages/AttachmentPage.cpp
     pages/AvatarPage.cpp
@@ -79,6 +87,7 @@ set(gallery_sources
     pages/ProgressPage.cpp
     pages/TablePage.cpp
     pages/DataTablePage.cpp
+    pages/NavigationPage.cpp
     pages/BreadcrumbPage.cpp
     pages/CommandPage.cpp
     pages/MenubarPage.cpp
@@ -117,10 +126,11 @@ endfunction()
 
 # The two Dear ImGui backends have their own warning policy.
 if(ImGida_warnings)
-    set_property(SOURCE ${gallery_sources} ExamplePage.cpp Previews.cpp
+    set_property(SOURCE ${gallery_sources} ExamplePage.cpp Playground.cpp Previews.cpp
         APPEND PROPERTY COMPILE_OPTIONS ${ImGida_warnings})
 endif()
 add_gallery(ImGidaGallery ExamplePage.cpp)
+target_sources(ImGidaGallery PRIVATE Playground.cpp)
 
 option(IMGIDA_BUILD_PREVIEWS "Enable the documentation screenshot exporter" OFF)
 if(IMGIDA_BUILD_PREVIEWS)

@@ -1,4 +1,5 @@
 #include <ImGida/Select.hpp>
+#include <ImGida/Theme.hpp>
 #include <ImGida/Menu.hpp>
 #include "detail/MenuSurface.hpp"
 #include "detail/ChoiceList.hpp"
@@ -63,6 +64,7 @@ namespace ImGida {
 
         void PlaceSelectPopup(
             const SelectOptions& options,
+            float desiredWidth,
             ImVec2 pos,
             ImVec2 trigger,
             float s,
@@ -90,7 +92,7 @@ namespace ImGida {
             }
             y = std::clamp(y, top, std::max(top, bottom - height));
             const float popupWidth =
-                std::min(options.popupWidth > 0 ? options.popupWidth * s : trigger.x, vp->WorkSize.x);
+                std::min(desiredWidth > 0 ? desiredWidth * s : trigger.x, vp->WorkSize.x);
             const float x = std::clamp(pos.x, vp->WorkPos.x, vp->WorkPos.x + (vp->WorkSize.x - popupWidth));
             ImGui::SetNextWindowPos({x, y}, ImGuiCond_Appearing);
             ImGui::SetNextWindowSize({popupWidth, height});
@@ -110,14 +112,18 @@ namespace ImGida {
             bool opening,
             bool disabled
         ) {
-            const auto& [t, s] = skin.style;
+            const auto [t, s] = Detail::ThemeSelection::Current();
             const bool hasValue = Valid(choices, selected);
             Detail::MenuSurface(skin);
+            skin.Color(ImGuiCol_PopupBg, t.surface);
+            skin.Color(ImGuiCol_Text, t.text);
+            skin.Color(ImGuiCol_Border, t.border);
+            skin.Var(ImGuiStyleVar_PopupRounding, CurrentStyle().radius.value_or(t.metrics.popupRadius) * s);
             skin.Var(ImGuiStyleVar_PopupBorderSize, 0);
             const int first = options.clearable && hint && *hint ? -1 : 0;
             const Option empty{"##empty", hint ? hint : "", false,
                                choices.empty() ? "" : choices.front().group};
-            const float row = std::max(28 * s, ImGui::GetFontSize() + 6 * s);
+            const float row = std::max(CurrentTheme().metrics.optionHeight * s, ImGui::GetFontSize() + 6 * s);
             const float gap = (options.groupSeparators ? 16 : 8) * s;
             // Measurement and painting must agree on where the placeholder and headers go.
             auto rows = [&](auto visit) {
@@ -130,7 +136,22 @@ namespace ImGida {
                 }
             };
             float total = 4 * s, offset = total;
-            rows([&](int i, const Option&, bool separate, bool heading) {
+            float popupWidth = options.popupWidth;
+            const bool measure = options.fitPopup && popupWidth <= 0;
+            rows([&](int i, const Option& opt, bool separate, bool heading) {
+                if (measure) {
+                    const float label = Detail::Label(opt.label).Width();
+                    const float extra = opt.description && *opt.description
+                                            ? Detail::Label(opt.description).Width() + 8 * s
+                                            : 0;
+                    const float shortcut =
+                        opt.shortcut && *opt.shortcut ? Detail::ShortcutWidth(opt.shortcut) / s + 12 : 0;
+                    popupWidth = std::max(
+                        popupWidth, (label + extra) / s + 20 + (opt.icon ? 22 : 0) + std::max(22.f, shortcut)
+                    );
+                    if (heading)
+                        popupWidth = std::max(popupWidth, Detail::Label(opt.group).Width() / s + 24);
+                }
                 if (separate)
                     total += gap;
                 if (heading)
@@ -140,8 +161,11 @@ namespace ImGida {
                 total += row;
             });
             total += 4 * s;
+            if (options.footer)
+                total += std::max(0.f, options.footerHeight) * s;
             PlaceSelectPopup(
-                options, ImGui::GetItemRectMin(), ImGui::GetItemRectSize(), s, row, total, offset, opening
+                options, popupWidth, ImGui::GetItemRectMin(), ImGui::GetItemRectSize(), s, row, total, offset,
+                opening
             );
             if (!ImGui::BeginPopup("list", ImGuiWindowFlags_NoScrollbar))
                 return false;
@@ -167,7 +191,7 @@ namespace ImGida {
                     if (heading)
                         MenuLabel(opt.group);
                     const bool checked = i == (hasValue ? selected : -1);
-                    if (Detail::ChoiceRow(opt, false, checked, false, s, t, 6)) {
+                    if (Detail::ChoiceRow(opt, false, checked, false, s, t, 6, false, options.item)) {
                         pick = i;
                         ImGui::CloseCurrentPopup();
                     }
@@ -177,6 +201,8 @@ namespace ImGida {
                         ImGui::SetItemDefaultFocus();
                     RevealSelectRow(i);
                 });
+                if (options.footer)
+                    options.footer();
                 ImGui::PopClipRect();
             }
             ImGui::EndPopup();
@@ -195,19 +221,27 @@ namespace ImGida {
         float width,
         const SelectOptions& options
     ) {
+        ComponentScope componentScope(Component::Select, options.style);
         Detail::Skin skin(id);
         skin.Surface();
         const bool open = ImGui::IsPopupOpen("list");
         const bool hasValue = Valid(choices, selected);
+        if (options.fitContent && width <= 0) {
+            const auto& metrics = skin.style.theme.metrics;
+            const auto* label = hasValue ? choices[selected].label : hint;
+            width = Detail::Label(label ? label : "").Width() / skin.style.scale +
+                    2 * metrics.standard.paddingX + metrics.iconSize + 2;
+        }
         const bool pressed = Detail::PickerTrigger(
             skin, hasValue ? choices[selected].label : hint, !hasValue, width, options.disabled,
-            options.invalid, false
+            options.invalid, false, options.trigger
         );
         if (!open && !pressed)
             return false;
         if (!open)
             ImGui::OpenPopup("list");
         const bool disabled = (ImGui::GetItemFlags() & ImGuiItemFlags_Disabled) != 0;
+        ComponentScope popup(Component::Menu, options.popupStyle, false);
         return SelectPopup(skin, choices, selected, hint, options, !open, disabled);
     }
 } // namespace ImGida

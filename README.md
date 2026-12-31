@@ -6,7 +6,7 @@
 [![GitHub stars](https://img.shields.io/github/stars/devmuaz/ImGida?style=flat&color=d97706)](https://github.com/devmuaz/ImGida/stargazers)
 [![Open issues](https://img.shields.io/github/issues-raw/devmuaz/ImGida?label=open%20issues&color=2563eb)](https://github.com/devmuaz/ImGida/issues)
 
-ImGida is an independent C++20 UI kit for Dear ImGui with 39 components, light and dark themes, and an interactive gallery.
+ImGida is an independent C++20 UI kit for Dear ImGui with callback-based layouts, customizable controls, six theme presets in light and dark, and an interactive gallery.
 
 The design of ImGida's components was heavily inspired by [shadcn/ui](https://ui.shadcn.com/).
 
@@ -24,17 +24,24 @@ The name honors Iraq’s scribal tradition. In **ImGida**, the first two letters
 
 ## Documentation
 
-**[Browse all 266 examples](docs/USAGE.md)** or choose a component below. Expand **Show C++** under any preview to copy the code without cloning or building the gallery.
+**[Browse all 296 examples](docs/USAGE.md)** or choose a component below. Expand **Show C++** under any preview to copy the code without cloning or building the gallery.
 
-| Category       | Components                                                                                                                                                                                                                                                                                                              |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Controls**   | [Button](docs/USAGE.md#use-button) · [Button Group](docs/USAGE.md#use-button-group) · [Toggle](docs/USAGE.md#use-toggle) · [Toggle Group](docs/USAGE.md#use-toggle-group) · [Checkbox](docs/USAGE.md#use-checkbox) · [Switch](docs/USAGE.md#use-switch) · [Radio Group](docs/USAGE.md#use-radio-group)                  |
-| **Forms**      | [Label](docs/USAGE.md#use-label) · [Field](docs/USAGE.md#use-field) · [Input](docs/USAGE.md#use-input) · [Textarea](docs/USAGE.md#use-textarea) · [Input Group](docs/USAGE.md#use-input-group) · [Input OTP](docs/USAGE.md#use-input-otp) · [Select](docs/USAGE.md#use-select) · [Combobox](docs/USAGE.md#use-combobox) |
-| **Feedback**   | [Alert](docs/USAGE.md#use-alert) · [Badge](docs/USAGE.md#use-badge) · [Marker](docs/USAGE.md#use-marker) · [Progress](docs/USAGE.md#use-progress) · [Spinner](docs/USAGE.md#use-spinner)                                                                                                                                |
-| **Content**    | [Attachment](docs/USAGE.md#use-attachment) · [Avatar](docs/USAGE.md#use-avatar) · [Empty](docs/USAGE.md#use-empty) · [Item](docs/USAGE.md#use-item) · [Kbd](docs/USAGE.md#use-kbd) · [Separator](docs/USAGE.md#use-separator) · [Table](docs/USAGE.md#use-table) · [Data Table](docs/USAGE.md#use-data-table)           |
-| **Navigation** | [Breadcrumb](docs/USAGE.md#use-breadcrumb) · [Command](docs/USAGE.md#use-command) · [Menubar](docs/USAGE.md#use-menubar) · [Tabs](docs/USAGE.md#use-tabs)                                                                                                                                                               |
-| **Overlays**   | [Alert Dialog](docs/USAGE.md#use-alert-dialog) · [Context Menu](docs/USAGE.md#use-context-menu) · [Dialog](docs/USAGE.md#use-dialog) · [Dropdown Menu](docs/USAGE.md#use-dropdown-menu) · [Hover Card](docs/USAGE.md#use-hover-card) · [Popover](docs/USAGE.md#use-popover) · [Tooltip](docs/USAGE.md#use-tooltip)      |
+| Category          | Components                                                                                                                                                                                                                                                                                                                                                                         |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Customization** | [Styles, rendering and motion](docs/USAGE.md#use-customization)                                                                                                                                                                                                                                                                                                                    |
+| **Foundations**   | [Rows, stacks, grids and containers](docs/USAGE.md#use-layout) · [Typography](docs/USAGE.md#use-typography) · [Window](docs/USAGE.md#use-window) · [Splitter](docs/USAGE.md#use-splitter)                                                                                                                                                                                          |
+| **Controls**      | [Button](docs/USAGE.md#use-button) · [Button Group](docs/USAGE.md#use-button-group) · [Toggle](docs/USAGE.md#use-toggle) · [Toggle Group](docs/USAGE.md#use-toggle-group) · [Checkbox](docs/USAGE.md#use-checkbox) · [Switch](docs/USAGE.md#use-switch) · [Radio Group](docs/USAGE.md#use-radio-group)                                                                             |
+| **Forms**         | [Search, numbers and form rows](docs/USAGE.md#use-forms) · [Label](docs/USAGE.md#use-label) · [Field](docs/USAGE.md#use-field) · [Input](docs/USAGE.md#use-input) · [Textarea](docs/USAGE.md#use-textarea) · [Input Group](docs/USAGE.md#use-input-group) · [Input OTP](docs/USAGE.md#use-input-otp) · [Select](docs/USAGE.md#use-select) · [Combobox](docs/USAGE.md#use-combobox) |
+| **Feedback**      | [Alert](docs/USAGE.md#use-alert) · [Badge](docs/USAGE.md#use-badge) · [Skeletons and toasts](docs/USAGE.md#use-feedback) · [Marker](docs/USAGE.md#use-marker) · [Progress](docs/USAGE.md#use-progress) · [Spinner](docs/USAGE.md#use-spinner)                                                                                                                                      |
+| **Content**       | [Attachment](docs/USAGE.md#use-attachment) · [Avatar](docs/USAGE.md#use-avatar) · [Collapsibles and accordions](docs/USAGE.md#use-disclosure) · [Empty](docs/USAGE.md#use-empty) · [Item](docs/USAGE.md#use-item) · [Kbd](docs/USAGE.md#use-kbd) · [Separator](docs/USAGE.md#use-separator) · [Table](docs/USAGE.md#use-table) · [Data Table](docs/USAGE.md#use-data-table)        |
+| **Navigation**    | [Sidebar](docs/USAGE.md#use-navigation) · [Breadcrumb](docs/USAGE.md#use-breadcrumb) · [Command](docs/USAGE.md#use-command) · [Menubar](docs/USAGE.md#use-menubar) · [Tabs](docs/USAGE.md#use-tabs)                                                                                                                                                                                |
+| **Overlays**      | [Alert Dialog](docs/USAGE.md#use-alert-dialog) · [Context Menu](docs/USAGE.md#use-context-menu) · [Dialog](docs/USAGE.md#use-dialog) · [Dropdown Menu](docs/USAGE.md#use-dropdown-menu) · [Hover Card](docs/USAGE.md#use-hover-card) · [Popover](docs/USAGE.md#use-popover) · [Tooltip](docs/USAGE.md#use-tooltip)                                                                 |
 
+- [Theme Playground](docs/PLAYGROUND.md) — Edit a live form and copy its theme as C++.
+- [Customization](docs/CUSTOMIZATION.md) — Set defaults, style individual states, replace renderers or build your own controls.
+- [Windows, layout and typography](docs/LAYOUT.md) — Compose a screen with callbacks and responsive layouts.
+- [Settings workspace](docs/PATTERNS.md) — Put navigation, forms, resizable panes and feedback together.
+- [Migrating from v0.1.0](docs/MIGRATION.md) — Rebuild against this revision and adopt the new APIs incrementally.
 - [Integration guide](docs/GUIDE.md) — Manage state, apply themes, add icons and compose forms.
 - [Component catalog](docs/COMPONENTS.md) — Check supported options, interaction behavior and current limitations.
 - [Dependencies](docs/DEPENDENCIES.md) — Configure Dear ImGui, optional Lucide icons and offline builds.
@@ -54,7 +61,7 @@ FetchContent_MakeAvailable(ImGida)
 target_link_libraries(my_app PRIVATE ImGida::ImGida)
 ```
 
-Choose a tag from [Releases](https://github.com/devmuaz/ImGida/releases). To try a local checkout before publishing, configure your app with `-DFETCHCONTENT_SOURCE_DIR_IMGIDA=/absolute/path/to/ImGida`. To use a different Dear ImGui target, set `IMGIDA_IMGUI_TARGET` before `FetchContent_MakeAvailable`.
+The new layout and customization APIs are unreleased. The example pin above installs v0.1.0. Choose a tag from [Releases](https://github.com/devmuaz/ImGida/releases). To try a local checkout before publishing, configure your app with `-DFETCHCONTENT_SOURCE_DIR_IMGIDA=/absolute/path/to/ImGida`. To use a different Dear ImGui target, set `IMGIDA_IMGUI_TARGET` before `FetchContent_MakeAvailable`.
 
 The gallery stays off by default. See [other installation options](docs/DEVELOPMENT.md#link-from-a-host-application) for vendored sources and installed packages. Check the [changelog](CHANGELOG.md) before updating the tag.
 
@@ -73,7 +80,7 @@ cmake --build --preset release --target ImGida
 
 ### Build the gallery
 
-The gallery target builds the library too. Launch it to try the components, switch themes and inspect the code behind each example.
+The gallery target builds the library too. Launch it to try the components, switch themes and inspect the code behind each example. Append `--playground` to open the theme editor directly.
 
 ```sh
 cmake --preset release

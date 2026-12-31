@@ -14,6 +14,8 @@ namespace Gallery {
             {"value", "float", "Required", "Completed fraction, clamped to the range 0 to 1."},
             {"label", "std::string_view", "{}", "A nonempty label adds a caption and a percentage."},
             {"width", "float", "0", "Width in logical pixels. Zero fills the available space."},
+            {"id", "std::string_view", "Optional",
+             "Use the ID overload for smooth changes. Keep the ID stable across frames."},
         };
     } // namespace
 
@@ -24,6 +26,8 @@ namespace Gallery {
             examples,
             "namespace ImGida {\n"
             "    void Progress(float value, std::string_view label = {}, float width = 0.0f);\n"
+            "    void Progress(std::string_view id, float value, std::string_view label = {}, float width = "
+            "0.0f);\n"
             "}",
             "Pass the current fraction each frame. The bar displays the value without taking keyboard focus.",
             parameters,

@@ -1,4 +1,5 @@
 #include "ChoiceList.hpp"
+#include <ImGida/Behavior.hpp>
 #include "Icons.hpp"
 #include <algorithm>
 #include <cctype>
@@ -39,7 +40,9 @@ namespace ImGida::Detail {
         float scale,
         const Theme& theme,
         float inset,
-        bool stacked
+        bool stacked,
+        const Renderer& render,
+        Component component
     ) {
         Skin row(option.id);
         row.Var(ImGuiStyleVar_ItemSpacing, {0, 0});
@@ -47,19 +50,30 @@ namespace ImGida::Detail {
         row.Color(ImGuiCol_HeaderActive, {});
         row.Color(ImGuiCol_NavCursor, {});
         ImGui::BeginDisabled(option.disabled);
-        float height = std::max((command ? 32 : 28) * scale, ImGui::GetFontSize() + 6 * scale);
+        float height = std::max(
+            (command ? theme.metrics.commandHeight : theme.metrics.optionHeight) * scale,
+            ImGui::GetFontSize() + 6 * scale
+        );
         if (stacked)
             height += 18 * scale;
         const bool clicked =
             ImGui::Selectable("##row", false, ImGuiSelectableFlags_NoAutoClosePopups, {0, height});
         bool hover = ImGui::IsItemHovered(), focus = ImGui::IsItemFocused();
         auto a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
-        if (ImGui::IsItemVisible()) {
+        auto input = Behavior::LastItem(clicked);
+        input.selected = checked;
+        input.focused = input.focused || highlight;
+        const auto paint = CurrentStyle().Resolve(input);
+        StateOpacity opacity(paint);
+        if (input.visible && render) {
+            render({input, Draw{}, option.label, scale, component});
+        } else if (input.visible) {
             auto* draw = ImGui::GetWindowDrawList();
             const bool highlighted = highlight || (!command && hover) || (focus && ImGui::GetIO().NavVisible);
-            if (highlighted)
+            if (highlighted || paint.background)
                 draw->AddRectFilled(
-                    a, b, ImGui::GetColorU32(theme.menuHighlight), (command ? 10 : 8) * scale
+                    a, b, ImGui::GetColorU32(paint.background.value_or(theme.menuHighlight)),
+                    CurrentStyle().radius.value_or(command ? 10 : 8) * scale
                 );
             float leading = option.icon ? (command ? 24 : 22) * scale : 0;
             if (option.icon)
@@ -82,7 +96,10 @@ namespace ImGida::Detail {
                     FontScope title(theme.mediumFont);
                     Label(option.label)
                         .Fit(room)
-                        .Draw({left, a.y + 6 * scale}, clip, ImGui::GetColorU32(theme.text));
+                        .Draw(
+                            {left, a.y + 6 * scale}, clip,
+                            ImGui::GetColorU32(paint.foreground.value_or(theme.text))
+                        );
                 }
                 FontScope subtitle(nullptr, ImGui::GetStyle().FontSizeBase * 12 / 14);
                 Label(option.description)
@@ -95,7 +112,9 @@ namespace ImGida::Detail {
                 Label text(option.label);
                 auto fit = text.Fit(std::max(0.f, b.x - a.x - 2 * inset * scale - space - leading));
                 float y = (a.y + b.y - ImGui::GetFontSize()) / 2;
-                fit.Draw({left, y}, {a.x, a.y, b.x, b.y}, ImGui::GetColorU32(theme.text));
+                fit.Draw(
+                    {left, y}, {a.x, a.y, b.x, b.y}, ImGui::GetColorU32(paint.foreground.value_or(theme.text))
+                );
                 if (!command && option.description && *option.description && !fit.truncated) {
                     const float x = left + 8 * scale + fit.width;
                     const float room = b.x - 8 * scale - space - x;
@@ -110,7 +129,8 @@ namespace ImGida::Detail {
             }
             if (checked)
                 Icons::Selected(
-                    *draw, {b.x - 16 * scale, (a.y + b.y) / 2}, 16 * scale, ImGui::GetColorU32(theme.text)
+                    *draw, {b.x - 16 * scale, (a.y + b.y) / 2}, 16 * scale,
+                    ImGui::GetColorU32(paint.foreground.value_or(theme.text))
                 );
         }
         ImGui::EndDisabled();
@@ -133,7 +153,9 @@ namespace ImGida::Detail {
         float width,
         bool locked,
         bool error,
-        bool pressedFill
+        bool pressedFill,
+        const Renderer& render,
+        Component component
     ) {
         const auto& [t, s] = skin.style;
         const float w = skin.Width(width), h = ImGui::GetFrameHeight();
@@ -146,9 +168,22 @@ namespace ImGida::Detail {
         skin.Color(ImGuiCol_NavCursor, {});
         const auto corners = GroupCorners();
         ImGui::BeginDisabled(locked);
-        const bool pressed = corners ? ImGui::InvisibleButton("##trigger", {w, h}, ImGuiButtonFlags_EnableNav)
-                                     : ImGui::Button("##trigger", {w, h});
+        const bool pressed = (corners || render)
+                                 ? ImGui::InvisibleButton("##trigger", {w, h}, ImGuiButtonFlags_EnableNav)
+                                 : ImGui::Button("##trigger", {w, h});
         const bool disabled = (ImGui::GetItemFlags() & ImGuiItemFlags_Disabled) != 0;
+        const bool activated =
+            !disabled &&
+            (pressed || (ImGui::IsItemFocused() && ImGui::IsKeyPressed(ImGuiKey_DownArrow, false)));
+        if (render) {
+            auto input = Behavior::LastItem(activated);
+            input.invalid = invalid;
+            input.selected = !muted;
+            if (input.visible)
+                render({input, Draw{}, value ? value : "", s, component});
+            ImGui::EndDisabled();
+            return activated;
+        }
         auto* draw = ImGui::GetWindowDrawList();
         if (corners) {
             const auto fill = ImGui::IsItemActive()    ? t.neutral.pressed
@@ -157,19 +192,23 @@ namespace ImGida::Detail {
             JoinedFrame(pos, ImGui::GetItemRectMax(), t.metrics.radius * s, corners, fill, border, s);
         }
         Label label(value ? value : "");
-        auto fit = label.Fit(std::max(0.f, w - 38 * s));
+        const float inset = t.metrics.standard.paddingX;
+        const float icon = t.metrics.iconSize;
+        auto fit = label.Fit(std::max(0.f, w - (2 * inset + icon + 2) * s));
         fit.Draw(
-            {pos.x + 10 * s, pos.y + (h - ImGui::GetFontSize()) / 2},
-            {pos.x, pos.y, pos.x + w - 20 * s, pos.y + h}, ImGui::GetColorU32(muted ? t.mutedText : t.text)
+            {pos.x + inset * s, pos.y + (h - ImGui::GetFontSize()) / 2},
+            {pos.x, pos.y, pos.x + w - (icon + 4) * s, pos.y + h},
+            ImGui::GetColorU32(muted ? t.mutedText : t.text)
         );
-        Icons::Expand(*draw, {pos.x + w - 16 * s, pos.y + h / 2}, 16 * s, ImGui::GetColorU32(t.mutedText));
+        Icons::Expand(
+            *draw, {pos.x + w - (icon / 2 + 8) * s, pos.y + h / 2}, icon * s, ImGui::GetColorU32(t.mutedText)
+        );
         if (!disabled && KeyboardFocusVisible())
             FocusBorder(
                 pos, ImGui::GetItemRectMax(), t.metrics.radius * s,
                 invalid ? t.destructive : t.inputFocusBorder, s, corners
             );
         ImGui::EndDisabled();
-        return !disabled &&
-               (pressed || (ImGui::IsItemFocused() && ImGui::IsKeyPressed(ImGuiKey_DownArrow, false)));
+        return activated;
     }
 } // namespace ImGida::Detail

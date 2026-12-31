@@ -1,9 +1,11 @@
 #include <ImGida/ButtonGroup.hpp>
+#include <ImGida/Theme.hpp>
 #include "detail/ChoiceStrip.hpp"
 #include "detail/Primitives.hpp"
 
 namespace ImGida {
     void ButtonGroup(std::string_view id, std::initializer_list<Content> controls) {
+        ComponentScope componentScope(Component::ButtonGroup);
         Detail::Skin skin(id);
         Detail::JoinedRow row;
         ImGui::BeginGroup();
@@ -21,6 +23,7 @@ namespace ImGida {
     }
 
     int ButtonGroup(std::string_view id, Options actions, const ButtonGroupOptions& options) {
+        ComponentScope componentScope(Component::ButtonGroup, options.style);
         return Detail::Strip(
             id, actions, -1, options.orientation, Detail::StripKind::Action, options.variant, {},
             {.size = options.size, .separator = options.separator}
@@ -28,10 +31,12 @@ namespace ImGida {
     }
 
     int ButtonGroup(std::string_view id, Options actions, Orientation o, ButtonVariant variant) {
+        ComponentScope componentScope(Component::ButtonGroup);
         return Detail::Strip(id, actions, -1, o, Detail::StripKind::Action, variant);
     }
 
     int ButtonGroup(std::string_view id, Options actions, const Content& more) {
+        ComponentScope componentScope(Component::ButtonGroup);
         return Detail::Strip(
             id, actions, -1, Orientation::Horizontal, Detail::StripKind::Action, ButtonVariant::Outline, {},
             {.more = &more}

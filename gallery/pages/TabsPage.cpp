@@ -16,6 +16,11 @@ namespace Gallery {
             {"selected", "int&", "Required", "Zero-based tab index, or -1 for no selection."},
             {"orientation", "Orientation", "Horizontal", "Arrange tabs in a row or a column."},
             {"variant", "TabVariant", "Default", "Use a muted track or a line under the active tab."},
+            {"fillWidth", "bool", "false",
+             "Use TabsOptions to evenly distribute tabs across the available width."},
+            {"item", "Renderer", "{}", "Paint each visible option using its final bounds and state."},
+            {"style", "Style", "{}",
+             "Override inherited properties for this instance, including supported interaction states."},
         };
     } // namespace
 
@@ -26,7 +31,8 @@ namespace Gallery {
             examples,
             "bool Tabs(std::string_view id, Options choices, int& selected, "
             "Orientation orientation = Orientation::Horizontal, "
-            "TabVariant variant = TabVariant::Default);",
+            "TabVariant variant = TabVariant::Default);\n"
+            "bool Tabs(std::string_view id, Options choices, int& selected, const TabsOptions& options);",
             "Returns true when the selection changes. Draw the selected panel after Tabs. "
             "Arrow keys, Home and End skip disabled tabs.",
             parameters,

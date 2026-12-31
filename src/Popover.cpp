@@ -1,4 +1,5 @@
 #include <ImGida/Popover.hpp>
+#include <ImGida/Theme.hpp>
 #include "detail/Popup.hpp"
 
 namespace ImGida {
@@ -13,6 +14,7 @@ namespace ImGida {
         const PopoverOptions& placement,
         const ButtonOptions& trigger
     ) {
+        ComponentScope componentScope(Component::Popover, placement.style);
         Detail::PopupTrigger(id, label, items, false, placement, trigger);
     }
 
@@ -26,11 +28,13 @@ namespace ImGida {
         const Content& items,
         const PopoverOptions& options
     ) {
+        ComponentScope componentScope(Component::Popover, options.style, false);
         Detail::Skin skin(id);
         Detail::AnchoredPopup(skin, activated, items, false, options);
     }
 
     void PopoverHeader(std::string_view title, std::string_view description) {
+        ComponentScope componentScope(Component::Popover);
         Detail::PanelHeader(title, description, true);
     }
 } // namespace ImGida

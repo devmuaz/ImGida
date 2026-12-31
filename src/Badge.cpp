@@ -1,4 +1,6 @@
 #include <ImGida/Badge.hpp>
+#include <ImGida/Behavior.hpp>
+#include <ImGida/Theme.hpp>
 #include "detail/Primitives.hpp"
 #include <algorithm>
 #include <cmath>
@@ -16,18 +18,23 @@ namespace ImGida {
         ColorPair colors = palette.resting;
         if (variant == ButtonVariant::Outline)
             colors.background = {};
-        ImGui::PushFont(t.mediumFont, ImGui::GetStyle().FontSizeBase * (12.0f / 14.0f));
+        const auto& style = CurrentStyle();
+        ImGui::PushFont(
+            t.mediumFont, style.fontSize ? 0.f : ImGui::GetStyle().FontSizeBase * (12.0f / 14.0f)
+        );
         // The pill's insets absorb fractional advances without rounding every label up.
         const Detail::Label label(text, Detail::Label::Rounding::Down);
-        const float h = std::max(20 * s, ImGui::GetFontSize() + 2 * s);
-        const float iconSize = icon ? 12 * s : 0;
-        const float gap = icon && !text.empty() ? 4 * s : 0;
+        const float h = std::max(style.height.value_or(20) * s, ImGui::GetFontSize() + 2 * s);
+        const float iconSize = icon ? style.iconSize.value_or(12) * s : 0;
+        const float gap = icon && !text.empty() ? style.gap.value_or(4) * s : 0;
         const bool trailing = position == IconPosition::Trailing;
-        const float textInset = 9 * s;
-        const float iconInset = 7 * s;
+        const float textInset = (style.padding ? style.padding->x : 9) * s;
+        const float iconInset = (style.padding ? style.padding->x : 7) * s;
         const float padding = textInset + (icon ? iconInset : textInset);
         const float natural = label.Width() + iconSize + gap + padding;
-        const float w = std::max(1.f, std::min(ImGui::GetContentRegionAvail().x, natural));
+        const float w = std::max(
+            1.f, std::min(ImGui::GetContentRegionAvail().x, style.width ? *style.width * s : natural)
+        );
         bool activated = false;
         if (interactive)
             activated = ImGui::InvisibleButton("##badge", {w, h}, ImGuiButtonFlags_EnableNav);
@@ -39,9 +46,23 @@ namespace ImGida {
             bool hover = interactive && ImGui::IsItemHovered();
             if (hover)
                 colors.background = ImGui::IsItemActive() ? palette.pressed : palette.hovered;
-            Detail::Pill(*draw, a, b, ImGui::GetColorU32(colors.background));
-            if (variant == ButtonVariant::Outline)
-                Detail::Pill(*draw, a, b, ImGui::GetColorU32(t.border), s);
+            const auto paint = style.Resolve(Behavior::LastItem(activated));
+            Detail::StateOpacity opacity(paint);
+            colors.background = paint.background.value_or(colors.background);
+            colors.foreground = paint.foreground.value_or(colors.foreground);
+            const auto border = paint.border.value_or(t.border);
+            const bool outline =
+                (variant == ButtonVariant::Outline || paint.border) && t.metrics.borderWidth > 0;
+            if (style.radius) {
+                Draw canvas(*draw);
+                canvas.RoundedRect({a, b}, colors.background, *style.radius * s);
+                if (outline)
+                    canvas.Outline({a, b}, border, *style.radius * s, t.metrics.borderWidth * s);
+            } else {
+                Detail::Pill(*draw, a, b, ImGui::GetColorU32(colors.background));
+                if (outline)
+                    Detail::Pill(*draw, a, b, ImGui::GetColorU32(border), t.metrics.borderWidth * s);
+            }
             const float overflow = natural - w;
             const auto fitted = label.Fit(std::max(0.f, label.Width() - overflow));
             const float offset = fitted.width > 0 ? gap : 0;
@@ -79,6 +100,7 @@ namespace ImGida {
     }
 
     void Badge(std::string_view text, ButtonVariant variant, Icon icon, IconPosition position) {
+        ComponentScope componentScope(Component::Badge);
         DrawBadge(text, variant, icon, position, false);
     }
 
@@ -93,6 +115,7 @@ namespace ImGida {
         Icon icon,
         IconPosition position
     ) {
+        ComponentScope componentScope(Component::Badge);
         Detail::Skin skin(id);
         return DrawBadge(text, variant, icon, position, true);
     }

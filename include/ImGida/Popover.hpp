@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ImGida/Style.hpp>
+
 #include <ImGida/Composition.hpp>
 
 namespace ImGida {
@@ -49,6 +51,9 @@ namespace ImGida {
 
         /// Corner radius in logical pixels. Negative values produce square corners.
         float radius = 10;
+
+        /// Override the active theme and enclosing style scopes for this instance.
+        Style style{};
     };
 
     /// Draw a configurable button and its anchored panel. The button stays highlighted while the panel is

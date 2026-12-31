@@ -1,13 +1,16 @@
 #include <ImGida/Input.hpp>
+#include <ImGida/Theme.hpp>
 #include "detail/TextEditor.hpp"
 #include <algorithm>
 
 namespace ImGida {
     bool Input(std::string_view id, std::string& value, const InputOptions& opt) {
+        ComponentScope componentScope(Component::Input, opt.style);
         return Detail::Editor(id, value, opt, 0, false);
     }
 
     bool FileInput(std::string_view id, std::string_view filename, const FileInputOptions& opt) {
+        ComponentScope componentScope(Component::Input, opt.style);
         Detail::Skin skin(id);
         skin.Surface();
         const auto& [t, s] = skin.style;

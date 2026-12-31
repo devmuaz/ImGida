@@ -1,8 +1,10 @@
 #include <ImGida/Empty.hpp>
+#include <ImGida/Theme.hpp>
 #include "detail/Primitives.hpp"
 
 namespace ImGida {
     void EmptyMedia(Icon icon) {
+        ComponentScope componentScope(Component::Empty);
         if (!icon)
             return;
         const auto [t, s] = Detail::ThemeSelection::Current();
@@ -25,6 +27,7 @@ namespace ImGida {
         const Content& media,
         const EmptyOptions& options
     ) {
+        ComponentScope componentScope(Component::Empty, options.style);
         const auto [t, s] = Detail::ThemeSelection::Current();
         constexpr float padding = 24, radius = 14;
         auto body = [&] {

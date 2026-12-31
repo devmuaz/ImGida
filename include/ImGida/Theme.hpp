@@ -1,16 +1,18 @@
 #pragma once
 
-#include <imgui.h>
+#include <ImGida/Style.hpp>
+#include <map>
+#include <memory>
 
 namespace ImGida {
 
     /// Matching sRGB fill and text colors with straight alpha.
     struct ColorPair {
         /// Fill behind the content.
-        ImVec4 background;
+        Color background;
 
         /// Text and glyph color on that fill.
-        ImVec4 foreground;
+        Color foreground;
     };
 
     /// Colors for a control at rest, on hover and while pressed.
@@ -19,10 +21,10 @@ namespace ImGida {
         ColorPair resting;
 
         /// Replacement fill while the pointer is over the control.
-        ImVec4 hovered;
+        Color hovered;
 
         /// Replacement fill while the control is held down.
-        ImVec4 pressed;
+        Color pressed;
     };
 
     /// Control size and insets in logical pixels.
@@ -90,28 +92,47 @@ namespace ImGida {
 
         /// Padding above and below a stacked field label. Dialog bodies use zero for a compact layout.
         float fieldLabelPaddingY = 2.5f;
+
+        /// Minimum heights for popup choices and command rows. Large text still fits.
+        float optionHeight = 28;
+        float commandHeight = 32;
+        float popupRadius = 10;
+        float iconSize = 16;
+        float fieldPaddingY = 3;
+        float fieldGap = 8;
+    };
+
+    /// Sparse component defaults. Copies share the table until the next edit.
+    class ComponentStyles {
+      public:
+        Style& operator[](Component component);
+        const Style* Find(Component component) const;
+
+      private:
+        using Table = std::map<Component, Style>;
+        std::shared_ptr<Table> m_Table;
     };
 
     /// Semantic sRGB colors with straight alpha, layout metrics and an optional font. Copy LightTheme() or
     /// DarkTheme() to customize. Defaults derived from other fields are copied at initialization.
     struct Theme {
         /// Background for the host canvas.
-        ImVec4 canvas;
+        Color canvas;
 
         /// Fill for raised panels and popups.
-        ImVec4 surface;
+        Color surface;
 
         /// Primary text and glyph color.
-        ImVec4 text;
+        Color text;
 
         /// Secondary text, descriptions and hints.
-        ImVec4 mutedText;
+        Color mutedText;
 
         /// Dividers and panel outlines.
-        ImVec4 border;
+        Color border;
 
         /// General keyboard focus color.
-        ImVec4 focus;
+        Color focus;
 
         /// Palette for primary actions and active indicators.
         InteractiveColors accent;
@@ -126,33 +147,46 @@ namespace ImGida {
         ThemeMetrics metrics;
 
         /// Border of resting fields and outlined controls.
-        ImVec4 inputBorder = border;
+        Color inputBorder = border;
 
         /// Track and thumb palette for an unchecked switch.
         InteractiveColors switchOff = neutral;
 
         /// Error messages, validation indicators and destructive actions.
-        ImVec4 destructive{0.73f, 0.12f, 0.12f, 1.0f};
+        Color destructive{0.73f, 0.12f, 0.12f, 1.0f};
 
         /// Fill for text fields and outline buttons.
-        ImVec4 inputFill = surface;
+        Color inputFill = surface;
 
         /// Resting fill opacity for destructive actions, expressed as a fraction.
         float destructiveOpacity = 0.10f;
 
         /// Background of a hovered or keyboard-highlighted menu row.
-        ImVec4 menuHighlight = neutral.resting.background;
+        Color menuHighlight = neutral.resting.background;
 
         /// Optional borrowed medium-weight font for labels and actions. Keep it valid while in use. A null
         /// pointer uses the current font.
         ImFont* mediumFont = nullptr;
 
         /// Border of focused editors and selection fields. Invalid editors use the destructive color.
-        ImVec4 inputFocusBorder = focus;
+        Color inputFocusBorder = focus;
 
         /// Bubble fill and text colors for explicit hints and shortened labels.
         ColorPair tooltip{text, canvas};
+        Typography typography{};
+        Spacing spacing{};
+        Motion motion{};
+        Style style{};
+        ComponentStyles components{};
     };
+
+    enum class Preset { Default, Compact, Soft, Minimal, Industrial, HighContrast };
+
+    /// Construct an editable, independent theme.
+    [[nodiscard]] Theme MakeTheme(Preset preset = Preset::Default, bool dark = false);
+    [[nodiscard]] const Theme& CurrentTheme() noexcept;
+    [[nodiscard]] float CurrentScale() noexcept;
+    [[nodiscard]] const Style& CurrentStyle() noexcept;
 
     /// Access the built-in palette for light backgrounds.
     ///
@@ -169,6 +203,7 @@ namespace ImGida {
 
         /// Internal lookup of the active theme and scale for a context.
         struct ThemeSelection;
+        class StateOpacity;
     } // namespace Detail
 
     /// Select a borrowed theme and scale for the current Dear ImGui context. Scopes may nest. Destroy them in
@@ -217,4 +252,42 @@ namespace ImGida {
         const ThemeScope* m_Previous;
     };
 
+    /// Resolve component defaults, enclosing scopes and the instance style in that order.
+    /// Custom controls can use this scope to participate in automatic layout and theming.
+    class ComponentScope {
+      public:
+        explicit ComponentScope(Component component, const Style& style = {}, bool layout = true);
+        ~ComponentScope();
+        ComponentScope(const ComponentScope&) = delete;
+        ComponentScope& operator=(const ComponentScope&) = delete;
+
+        const Theme& GetTheme() const {
+            return m_Theme;
+        }
+
+        float Scale() const {
+            return m_Scale;
+        }
+
+        const Style& GetStyle() const {
+            return m_Style;
+        }
+
+      private:
+        friend class Detail::StateOpacity;
+        friend const Style& CurrentStyle() noexcept;
+        Detail::LayoutItem m_Item;
+        const ComponentScope* m_Previous;
+        ImGuiContext* m_Context;
+        const Theme& m_Base;
+        float m_Scale;
+        Style m_Style;
+        Theme m_Theme;
+        ThemeScope m_Scope;
+        float m_ParentAlpha = 1;
+        float m_Alpha = 1;
+        int m_Colors = 0;
+        int m_Vars = 0;
+        bool m_Font = false;
+    };
 } // namespace ImGida

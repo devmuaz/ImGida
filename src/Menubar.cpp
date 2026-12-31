@@ -1,4 +1,5 @@
 #include <ImGida/Menubar.hpp>
+#include <ImGida/Theme.hpp>
 #include "detail/MenuSurface.hpp"
 #include <algorithm>
 #include <cmath>
@@ -56,6 +57,7 @@ namespace ImGida {
     } // namespace
 
     void Menubar(std::string_view id, std::span<const MenuSection> menus) {
+        ComponentScope componentScope(Component::Menubar);
         Detail::Skin bar(id);
         const auto& [t, s] = bar.style;
         const float height = std::max(32 * s, ImGui::GetFontSize() + 12 * s);

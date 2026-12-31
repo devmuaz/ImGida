@@ -1,4 +1,5 @@
 #include <ImGida/ContextMenu.hpp>
+#include <ImGida/Theme.hpp>
 #include "detail/MenuSurface.hpp"
 #include <algorithm>
 
@@ -44,6 +45,7 @@ namespace ImGida {
     }
 
     void ContextMenu(std::string_view id, const Content& items, const ContextMenuOptions& options) {
+        ComponentScope componentScope(Component::ContextMenu, options.style, false);
         const bool keyboard =
             ImGui::IsItemFocused() && (ImGui::IsKeyPressed(ImGuiKey_Menu, false) ||
                                        (ImGui::GetIO().KeyShift && ImGui::IsKeyPressed(ImGuiKey_F10, false)));
@@ -105,6 +107,7 @@ namespace ImGida {
         ImVec2 size,
         const ContextMenuOptions& options
     ) {
+        ComponentScope componentScope(Component::ContextMenu, options.style);
         Detail::Skin skin(id);
         const auto& [t, s] = skin.style;
         skin.Color(ImGuiCol_NavCursor, {});

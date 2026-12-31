@@ -1,4 +1,5 @@
 #include <ImGida/Avatar.hpp>
+#include <ImGida/Theme.hpp>
 #include "detail/Primitives.hpp"
 #include <algorithm>
 #include <cmath>
@@ -53,6 +54,7 @@ namespace ImGida {
     } // namespace
 
     void Avatar(std::string_view initials, ImTextureRef image, float diameter, ImVec2 uvMin, ImVec2 uvMax) {
+        ComponentScope componentScope(Component::Avatar);
         const auto [t, s] = Detail::ThemeSelection::Current();
         const float d = std::max(1.f, diameter * s);
         ImGui::Dummy({d, d});
@@ -63,6 +65,7 @@ namespace ImGida {
     }
 
     bool AvatarButton(std::string_view id, const AvatarSource& source, float diameter) {
+        ComponentScope componentScope(Component::Avatar);
         Detail::Skin skin(id);
         const auto& [t, s] = skin.style;
         const float d = std::max(1.f, diameter * s);
@@ -81,6 +84,7 @@ namespace ImGida {
     }
 
     void AvatarBadge(ImVec4 color, Icon icon) {
+        ComponentScope componentScope(Component::Avatar, {}, false);
         if (!ImGui::IsItemVisible())
             return;
         const auto [t, s] = Detail::ThemeSelection::Current();
@@ -101,6 +105,7 @@ namespace ImGida {
         Icon trailingIcon,
         std::optional<float> overlap
     ) {
+        ComponentScope componentScope(Component::Avatar);
         const bool overflow = additional > 0 || trailingIcon;
         const auto count = people.size() + overflow;
         if (!count)

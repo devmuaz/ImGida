@@ -1,4 +1,5 @@
 #include <ImGida/Alert.hpp>
+#include <ImGida/Theme.hpp>
 #include "detail/Primitives.hpp"
 #include <cmath>
 
@@ -11,6 +12,7 @@ namespace ImGida {
         const Content& action,
         const Content& icon
     ) {
+        ComponentScope componentScope(Component::Alert);
         const auto [t, s] = Detail::ThemeSelection::Current();
         const bool error = variant == AlertVariant::Destructive;
         const ImVec4 ink = error ? t.destructive : t.text;

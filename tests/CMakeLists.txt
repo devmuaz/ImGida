@@ -40,6 +40,9 @@ set(interaction_suites
     components/Toggle.cpp
     components/ToggleGroup.cpp
     components/Tooltip.cpp
+    integration/Layout.cpp
+    integration/Customization.cpp
+    integration/Patterns.cpp
     integration/Editors.cpp
     integration/Filtering.cpp
     integration/Focus.cpp

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ImGida/Style.hpp>
+
 #include <ImGida/Composition.hpp>
 #include <cstdint>
 #include <string>
@@ -35,6 +37,13 @@ namespace ImGida {
 
         /// Maximum height in logical pixels for the scrolling rows, excluding popup padding.
         float maxListHeight = 244;
+
+        /// Replace the trigger in popup mode and the visible suggestion rows in either mode.
+        Renderer trigger{};
+        Renderer item{};
+
+        /// Override the active theme and enclosing style scopes for this instance.
+        Style style{};
     };
 
     /// Filter choices by label or group. Use arrow keys to navigate enabled matches, Enter to accept and

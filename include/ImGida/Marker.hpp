@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ImGida/Style.hpp>
+
 #include <ImGida/Composition.hpp>
 
 namespace ImGida {
@@ -34,6 +36,9 @@ namespace ImGida {
 
         /// Draw a line under the label for a link-style action.
         bool underline = false;
+
+        /// Override the active theme and enclosing style scopes for this instance.
+        Style style{};
     };
 
     /// Draw a muted status note. Separators, bordered notes and vertical markers span the available width.

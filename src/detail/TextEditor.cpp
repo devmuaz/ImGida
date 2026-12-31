@@ -134,10 +134,32 @@ namespace ImGida::Detail {
             auto padding = ImGui::GetStyle().FramePadding;
             padding.x += ImGui::GetStyle().FrameBorderSize;
             if (multilineHeight > 0)
-                padding.y = textareaPaddingY * s;
+                padding.y = (CurrentStyle().padding ? CurrentStyle().padding->y : textareaPaddingY) * s;
             skin.Var(ImGuiStyleVar_FramePadding, padding);
         }
-        float width = skin.Width(opt.width);
+        const float width = skin.Width(opt.width);
+        if (multilineHeight > 0 && !grouped && !resize)
+            multilineHeight = CurrentStyle().height.value_or(multilineHeight);
+        const auto pos = ImGui::GetCursorScreenPos();
+        const float extent = multilineHeight > 0 ? multilineHeight * s : ImGui::GetFrameHeight();
+        const bool hovered = !opt.disabled && ImGui::IsWindowHovered() &&
+                             ImGui::IsMouseHoveringRect(pos, {pos.x + width, pos.y + extent});
+        const auto focusKey = ImGui::GetID("##editor-focused");
+        const bool wasFocused = ImGui::GetStateStorage()->GetInt(focusKey, -1) == ImGui::GetFrameCount() - 1;
+        const auto paint = CurrentStyle().Resolve(
+            {.hovered = hovered,
+             .pressed = hovered && ImGui::IsMouseDown(ImGuiMouseButton_Left),
+             .focused = !opt.disabled && wasFocused,
+             .disabled = opt.disabled,
+             .invalid = opt.invalid}
+        );
+        StateOpacity opacity(paint);
+        if (!grouped && paint.background)
+            skin.Color(ImGuiCol_FrameBg, *paint.background);
+        if (paint.foreground)
+            skin.Color(ImGuiCol_Text, *paint.foreground);
+        if (!grouped && paint.border)
+            skin.Color(ImGuiCol_Border, *paint.border);
         ImGuiInputTextFlags inputFlags = ImGuiInputTextFlags_CallbackResize;
         if (selectAll)
             inputFlags |= ImGuiInputTextFlags_AutoSelectAll;
@@ -182,6 +204,8 @@ namespace ImGida::Detail {
         }
         if (!grouped) {
             const bool focused = ImGui::IsItemActive() || KeyboardFocusVisible();
+            if (focused)
+                ImGui::GetStateStorage()->SetInt(focusKey, ImGui::GetFrameCount());
             if (resize)
                 EndResizableFrame(end, width, s, *resize, hint);
             EditorFocus(skin.style, opt.invalid, focused, corners);

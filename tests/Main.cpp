@@ -192,6 +192,9 @@ int main(int argc, char** argv) {
     RUN(ContextMenu, ContextInteractions, 1, 192);
     RUN(ContextMenu, ContextInteractions, 1, 144);
     RUN(ContextMenu, ContextInteractions, 1.5f, 192);
+    RUN(Layout, LayoutInteractions);
+    RUN(Customization, CustomizationInteractions);
+    RUN(Patterns, PatternsInteractions);
     RUN(Modals, Modals);
 
     if (runner.list) {

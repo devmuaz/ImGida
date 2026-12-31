@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ImGida/Style.hpp>
+
 #include <ImGida/Composition.hpp>
 
 namespace ImGida {
@@ -22,6 +24,9 @@ namespace ImGida {
 
         /// Draw an optional, separately centered row below the actions.
         Content footer{};
+
+        /// Override the active theme and enclosing style scopes for this instance.
+        Style style{};
     };
 
     /// Center a heading and wrapping description in an empty-state panel.

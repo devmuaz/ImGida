@@ -1,4 +1,5 @@
 #include "ChoiceStrip.hpp"
+#include <ImGida/Behavior.hpp>
 #include "MenuSurface.hpp"
 #include "ChoiceList.hpp"
 #include "ChoiceControl.hpp"
@@ -38,7 +39,8 @@ namespace ImGida::Detail {
         Orientation orientation,
         const ToggleGroupOptions* group,
         int index,
-        float tabWidth
+        float tabWidth,
+        const Renderer* render
     ) {
         Skin skin(id);
         const auto& [t, s] = skin.style;
@@ -66,6 +68,8 @@ namespace ImGida::Detail {
             disabled |= group->disabled;
             width = group->itemSize.x > 0 ? group->itemSize.x * s : std::max(width, metrics.height * s);
         }
+        if (toggle && !group && CurrentStyle().width)
+            width = *CurrentStyle().width * s;
         const float w = std::min(skin.Width(0), std::max(1.f, width));
         skin.Color(ImGuiCol_NavCursor, {});
         skin.Var(ImGuiStyleVar_FrameRounding, 8 * s);
@@ -79,6 +83,16 @@ namespace ImGida::Detail {
         bool focused = ImGui::GetItemID() == expected && ImGui::IsItemFocused() &&
                        !(ImGui::GetItemFlags() & ImGuiItemFlags_Disabled);
         if (ImGui::GetItemID() == expected && ImGui::IsItemVisible()) {
+            auto input = Behavior::LastItem(activated);
+            input.selected = selected;
+            StateOpacity opacity(CurrentStyle().Resolve(input));
+            if (render && *render) {
+                (*render)({input, Draw{}, textValue, s, tab ? Component::Tabs : Component::Toggle});
+                ImGui::EndDisabled();
+                ImGui::PopItemFlag();
+                return {activated, focused};
+            }
+            const auto paint = CurrentStyle().Resolve(input);
             auto a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
             auto* draw = ImGui::GetWindowDrawList();
             const bool hover = ImGui::IsItemHovered(ImGuiHoveredFlags_NoNavOverride);
@@ -102,9 +116,12 @@ namespace ImGida::Detail {
             } else if (outline) {
                 bg = t.inputFill;
             }
-            const float radius = group && group->radius >= 0 ? group->radius
-                                 : button                    ? ButtonRadius(size, t.metrics.radius)
-                                                             : 8.f;
+            bg = paint.background.value_or(bg);
+            fg = paint.foreground.value_or(fg);
+            const float radius = CurrentStyle().radius         ? *CurrentStyle().radius
+                                 : group && group->radius >= 0 ? group->radius
+                                 : button                      ? ButtonRadius(size, t.metrics.radius)
+                                                               : 8.f;
             const float rounding = std::min(radius * s, std::min(w, h) * .5f);
             if (kind == StripKind::Tab && selected)
                 TabShadow(*draw, a, b, rounding, s);
@@ -115,14 +132,17 @@ namespace ImGida::Detail {
                 else
                     draw->AddRectFilled(a, {a.x + 2 * s, b.y}, ImGui::GetColorU32(t.text));
             }
-            if (outline) {
+            if (outline || paint.border) {
                 // Paint the joining border over the preceding edge without overlapping hit targets.
                 auto edge = a;
                 if (orientation == Orientation::Horizontal && !(corners & ImDrawFlags_RoundCornersLeft))
                     edge.x -= s;
                 if (orientation == Orientation::Vertical && !(corners & ImDrawFlags_RoundCornersTop))
                     edge.y -= s;
-                draw->AddRect(edge, b, ImGui::GetColorU32(t.inputBorder), rounding, corners, s);
+                draw->AddRect(
+                    edge, b, ImGui::GetColorU32(paint.border.value_or(t.inputBorder)), rounding, corners,
+                    t.metrics.borderWidth * s
+                );
             }
             if (!action && KeyboardFocusVisible())
                 FocusBorder(a, b, rounding, t.focus, s, corners);
@@ -132,7 +152,9 @@ namespace ImGida::Detail {
                 draw->PopClipRect();
             } else {
                 auto text = label.Fit(std::max(0.f, w - 2 * pad - leading));
-                const float start = group ? std::max(0.f, (w - text.width - leading) / 2) : pad;
+                const float start = (group || (tabWidth > 0 && orientation == Orientation::Horizontal))
+                                        ? std::max(0.f, (w - text.width - leading) / 2)
+                                        : pad;
                 if (icon && w >= diameter) {
                     const float x = a.x + std::min(start + diameter / 2, w / 2);
                     icon(*draw, {x, (a.y + b.y) / 2}, diameter, ImGui::GetColorU32(fg));
@@ -196,9 +218,11 @@ namespace ImGida::Detail {
             }
             // Vertical triggers span the widest label. Give every horizontal tab
             // a hit target even when the labels cannot fit at their natural widths.
+            if (options.fillWidth)
+                trackSize.x = available;
             if (!horizontal)
                 tabWidth = std::min(available, trackSize.x);
-            else if (trackSize.x + gaps > available)
+            else if (options.fillWidth || trackSize.x + gaps > available)
                 tabWidth = (available - gaps) / count;
             trackSize.x = std::min(available, trackSize.x) + 2 * pad;
             trackSize.y = (horizontal ? rowHeight : rowHeight * count + gaps) + 2 * pad;
@@ -242,7 +266,7 @@ namespace ImGida::Detail {
                     : DrawSegment(
                           choice.id, choice.label, choice.disabled,
                           multi.empty() ? selected == i : multi[i] != 0, kind, variant, corners, options.size,
-                          choice.icon, orientation, toggles, i, tabWidth
+                          choice.icon, orientation, toggles, i, tabWidth, options.render
                       );
             if (options.separator && i > 0 && variant != ButtonVariant::Outline && ImGui::IsItemVisible()) {
                 const auto a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();

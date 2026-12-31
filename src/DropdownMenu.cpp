@@ -1,4 +1,5 @@
 #include <ImGida/DropdownMenu.hpp>
+#include <ImGida/Theme.hpp>
 #include "detail/MenuSurface.hpp"
 #include "detail/Popup.hpp"
 
@@ -28,6 +29,7 @@ namespace ImGida {
         float width,
         Icon icon
     ) {
+        ComponentScope componentScope(Component::DropdownMenu);
         Detail::PopupTrigger(
             id, label, items, true, {.width = width, .align = PopoverAlign::Start},
             {.variant = ButtonVariant::Outline, .icon = icon}
@@ -40,6 +42,7 @@ namespace ImGida {
         const Content& items,
         const PopoverOptions& placement
     ) {
+        ComponentScope componentScope(Component::DropdownMenu, placement.style);
         if (!trigger)
             return;
         Detail::Skin skin(id);
@@ -48,6 +51,7 @@ namespace ImGida {
     }
 
     void DropdownMenuAtLastItem(std::string_view id, bool activated, const Content& items) {
+        ComponentScope componentScope(Component::DropdownMenu, {}, false);
         Detail::Skin skin(id);
         Detail::DropdownAtAnchor(skin, activated, items);
     }

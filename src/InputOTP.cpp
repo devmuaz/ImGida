@@ -1,4 +1,5 @@
 #include <ImGida/InputOTP.hpp>
+#include <ImGida/Theme.hpp>
 #include "detail/Icons.hpp"
 
 #include "detail/Primitives.hpp"
@@ -210,10 +211,12 @@ namespace ImGida {
     } // namespace
 
     bool InputOTP(std::string_view id, std::string& value, const InputOTPOptions& options) {
+        ComponentScope componentScope(Component::InputOTP, options.style);
         return CodeEditor(id, value, options, true);
     }
 
     bool InputOTP(std::string_view id, std::string& value, int digits, int split, bool disabled) {
+        ComponentScope componentScope(Component::InputOTP);
         return CodeEditor(id, value, {.length = digits, .groupSize = split, .disabled = disabled}, false);
     }
 } // namespace ImGida

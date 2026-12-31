@@ -1,4 +1,5 @@
 #include <ImGida/Kbd.hpp>
+#include <ImGida/Theme.hpp>
 #include "detail/Icons.hpp"
 #include "detail/Primitives.hpp"
 #include <algorithm>
@@ -89,6 +90,7 @@ namespace ImGida {
     }
 
     void KbdGroup(std::span<const std::string_view> keys, const KbdGroupOptions& options) {
+        ComponentScope componentScope(Component::Kbd, options.style);
         const auto size =
             Detail::Keycaps(ImGui::GetWindowDrawList(), ImGui::GetCursorScreenPos(), keys, options);
         if (size.x > 0)
@@ -96,6 +98,7 @@ namespace ImGida {
     }
 
     void Kbd(std::string_view key) {
+        ComponentScope componentScope(Component::Kbd);
         KbdGroup({key});
     }
 

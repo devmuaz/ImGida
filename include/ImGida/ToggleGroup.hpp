@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ImGida/Style.hpp>
+
 #include <ImGida/Toggle.hpp>
 #include <ImGida/Composition.hpp>
 #include <cstdint>
@@ -33,6 +35,9 @@ namespace ImGida {
         /// - `index` is the zero-based position in choices.
         /// - `pressed` is the item's state for this draw call.
         std::function<void(int index, bool pressed)> drawItem{};
+
+        /// Override the active theme and enclosing style scopes for this instance.
+        Style style{};
     };
 
     /// Select at most one toggle. Activating it again clears the selection. Arrow keys, Home and End move

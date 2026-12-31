@@ -56,7 +56,11 @@ Command, Combobox, Input Group and Attachment also coordinate multiple pieces of
 
 ## The design system in code
 
-ImGida includes 39 components and 266 gallery examples. The components share conventions that applications can also use when composing their own interfaces.
+The [gallery](USAGE.md) has 296 examples across 48 topics. Application code can compose an entire window from public ImGida callbacks. The host initializes Dear ImGui, starts and renders frames, and owns model data and platform services.
+
+Each component enters a [ComponentScope](../src/Style.cpp) before measuring its available space. The scope advances the active layout once, suspends it during the component's internal work, resolves the theme and restores the parent on exit. Anchored overlays can opt out of consuming space. Nested layouts use the current context and window. Wrap stores measured widths between frames so callbacks never have to run twice for measurement.
+
+[Styles](CUSTOMIZATION.md) merge explicit values and state rules separately. `ThemeScope` borrows a theme. `StyleScope` stores a partial override. The component resolves those properties into a local palette and metrics so effects stay scoped. [Behavior](../include/ImGida/Behavior.hpp) exposes the same input primitives to user controls. [Draw](../include/ImGida/Draw.hpp) submits geometry to a draw list in screen coordinates. [Motion](../src/Motion.cpp) keeps transition state in the window's ID-scoped storage.
 
 | Concern               | How to use it                                                                                                                                                                                                          |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -83,9 +83,13 @@ namespace ImGida::Detail {
             if (menu && label.empty())
                 trigger.width = 36;
         }
-        const bool activated = ButtonInRegion(
-            "trigger", label, trigger, ImGui::GetContentRegionAvail().x, ImGui::IsPopupOpen("content")
-        );
+        bool activated;
+        {
+            ComponentScope button(Component::Button, trigger.style);
+            activated = ButtonInRegion(
+                "trigger", label, trigger, ImGui::GetContentRegionAvail().x, ImGui::IsPopupOpen("content")
+            );
+        }
         AnchoredPopup(skin, activated, body, menu, placement);
     }
 

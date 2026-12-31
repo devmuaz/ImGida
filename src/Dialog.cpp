@@ -1,4 +1,5 @@
 #include <ImGida/Dialog.hpp>
+#include <ImGida/Theme.hpp>
 #include "detail/Modal.hpp"
 #include "detail/Primitives.hpp"
 
@@ -22,10 +23,12 @@ namespace ImGida {
         const Content& body,
         const DialogOptions& options
     ) {
+        ComponentScope componentScope(Component::Dialog, options.style, false);
         Detail::Modal(id, title, description, open, body, options, Detail::ModalKind::Dialog);
     }
 
     void DialogParagraph(std::string_view text) {
+        ComponentScope componentScope(Component::Dialog);
         if (text.empty())
             return;
         const float line = ImGui::GetFontSize() * 1.5f;
@@ -38,6 +41,7 @@ namespace ImGida {
     }
 
     void DialogFooter(const Content& actions) {
+        ComponentScope componentScope(Component::Dialog);
         Detail::ModalFooter(actions);
     }
 } // namespace ImGida

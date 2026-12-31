@@ -1,4 +1,5 @@
 #include <ImGida/Tooltip.hpp>
+#include <ImGida/Theme.hpp>
 #include "detail/Primitives.hpp"
 #include <algorithm>
 #include <bit>
@@ -184,6 +185,7 @@ namespace ImGida {
     }
 
     bool Tooltip(std::string_view text, const TooltipOptions& options) {
+        ComponentScope componentScope(Component::Tooltip, options.style, false);
         return !text.empty() && Ready(options.delay, false) && DrawTooltip(text, options);
     }
 } // namespace ImGida

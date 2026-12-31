@@ -1,4 +1,5 @@
 #include <ImGida/InputGroup.hpp>
+#include <ImGida/Theme.hpp>
 #include "detail/TextEditor.hpp"
 #include <algorithm>
 
@@ -27,12 +28,12 @@ namespace ImGida {
             const auto& [t, s] = skin.style;
             skin.Surface();
             skin.Var(ImGuiStyleVar_ChildRounding, t.metrics.radius * s);
-            skin.Var(ImGuiStyleVar_ChildBorderSize, s);
+            skin.Var(ImGuiStyleVar_ChildBorderSize, t.metrics.borderWidth * s);
             const bool block = slots.above || slots.below || slots.multilineHeight > 0;
-            const float paddingX = 10 * s;
+            const float paddingX = t.metrics.standard.paddingX * s;
             skin.Var(ImGuiStyleVar_WindowPadding, {paddingX, block ? 8 * s : 0});
             skin.Var(ImGuiStyleVar_DisabledAlpha, .5f);
-            const float rowHeight = std::max(32 * s, ImGui::GetFrameHeight());
+            const float rowHeight = std::max(t.metrics.standard.height * s, ImGui::GetFrameHeight());
             const ImGuiChildFlags autoHeight =
                 block ? ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysAutoResize : 0;
             bool edited = false, active = false;
@@ -43,7 +44,9 @@ namespace ImGida {
                     autoHeight | ImGuiChildFlags_Borders | ImGuiChildFlags_NavFlattened,
                     ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoBackground
                 )) {
-                ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, {8 * s, 8 * s});
+                ImGui::PushStyleVar(
+                    ImGuiStyleVar_ItemSpacing, {t.metrics.fieldGap * s, t.metrics.fieldGap * s}
+                );
                 auto* storage = ImGui::GetStateStorage();
                 const ImGuiID focus = ImGui::GetID("##focus");
                 if (slots.above)
@@ -105,13 +108,25 @@ namespace ImGida {
                 const auto a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
                 auto* draw = ImGui::GetWindowDrawList();
                 const float radius = t.metrics.radius * s;
-                const auto fill = opt.disabled ? t.neutral.resting.background : t.inputFill;
+                const auto paint = CurrentStyle().Resolve(
+                    {.hovered = !opt.disabled && ImGui::IsItemHovered(),
+                     .focused = active,
+                     .disabled = opt.disabled,
+                     .invalid = opt.invalid}
+                );
+                const Detail::StateOpacity opacity(paint);
+                const auto fill =
+                    paint.background.value_or(opt.disabled ? t.neutral.resting.background : t.inputFill);
                 draw->AddRectFilled(a, b, ImGui::GetColorU32(fill), radius);
                 if (active)
                     Detail::EditorFocus(skin.style, opt.invalid, true);
                 else
                     draw->AddRect(
-                        a, b, ImGui::GetColorU32(opt.invalid ? t.destructive : t.inputBorder), radius, 0, s
+                        a, b,
+                        ImGui::GetColorU32(
+                            paint.border.value_or(opt.invalid ? t.destructive : t.inputBorder)
+                        ),
+                        radius, 0, t.metrics.borderWidth * s
                     );
             }
             ImGui::EndDisabled();
@@ -125,6 +140,7 @@ namespace ImGida {
         const InputOptions& opt,
         const InputGroupSlots& slots
     ) {
+        ComponentScope componentScope(Component::InputGroup, opt.style);
         return DrawInputGroup(id, opt, slots, [&] {
             auto options = opt;
             options.width = 0;
@@ -138,6 +154,7 @@ namespace ImGida {
         const InputOptions& opt,
         const InputGroupSlots& slots
     ) {
+        ComponentScope componentScope(Component::InputGroup, opt.style);
         if (!editor)
             return false;
         return DrawInputGroup(id, opt, slots, [&] {

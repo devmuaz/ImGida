@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ImGida/Style.hpp>
+
 #include <ImGida/Control.hpp>
 
 #include <string_view>
@@ -35,6 +37,15 @@ namespace ImGida {
 
         /// Size, disabled state and validation treatment for the switch.
         ToggleOptions control{};
+
+        /// Include the description in the hit area even when the card border is hidden.
+        bool fullRow = false;
+
+        /// Replace the visual presentation while retaining input, focus and ID handling.
+        Renderer render{};
+
+        /// Override the active theme and enclosing style scopes for this instance.
+        Style style{};
     };
 
     /// Draw a label, optional description and trailing switch as one keyboard stop. A card also accepts

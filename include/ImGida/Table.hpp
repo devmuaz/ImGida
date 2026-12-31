@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ImGida/Style.hpp>
+
 #include <ImGida/Composition.hpp>
 #include <optional>
 
@@ -79,6 +81,9 @@ namespace ImGida {
         /// Give the header cells the theme's neutral background, hover and pressed colors.
         /// The default header has no fill.
         bool shadedHeader = false;
+
+        /// Override the active theme and enclosing style scopes for this instance.
+        Style style{};
     };
 
     /// Draw a header, rows and optional footer and caption. Keep all borrowed data valid through the call.

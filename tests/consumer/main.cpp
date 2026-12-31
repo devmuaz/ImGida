@@ -15,11 +15,26 @@ int main() {
     io.Fonts->Build();
 
     ImGui::NewFrame();
-    ImGui::SetNextWindowSize(io.DisplaySize);
-    ImGui::Begin("Consumer");
-    (void)ImGida::Button("save", "Save");
-    const bool visible = ImGui::IsItemVisible();
-    ImGui::End();
+    bool visible = false;
+    {
+        using namespace ImGida;
+        auto theme = MakeTheme(Preset::Compact);
+        theme.components[Component::Button].background = Color::Hex("#1B5473");
+        ThemeScope scope(theme);
+        Window(
+            "Consumer",
+            [&] {
+                Stack([&] {
+                    Heading("Preferences");
+                    (void)Button("save", "Save", {.render = [&](const RenderContext& ctx) {
+                                     visible = ctx.visible;
+                                     ctx.draw.TextCentered(ctx.bounds, ctx.label, CurrentTheme().text);
+                                 }});
+                });
+            },
+            {.size = io.DisplaySize}
+        );
+    }
     ImGui::Render();
     ImGui::DestroyContext();
     return visible ? 0 : 1;

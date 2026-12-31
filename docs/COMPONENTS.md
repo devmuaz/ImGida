@@ -1,16 +1,28 @@
 # ImGida component status
 
-All 39 components have a public header, a native implementation, and a selectable gallery page. The gallery runs locally, including its fonts and attachment previews.
+Browse 296 examples across 48 topics, including the original controls and the new layout, typography, navigation and customization APIs. The gallery runs locally, including its fonts and attachment previews.
 
 ## Integration contract
 
 See [ImGida architecture](ARCHITECTURE.md) for how the application, Dear ImGui and ImGida divide responsibilities and how to choose an implementation for a new control.
 
-- Submit components inside an active Dear ImGui window on each frame. Keep the model, selection, text, textures, and actions in the application. An action returns activation for the current frame. A value control writes through its reference and reports a change. Menus and layout components invoke their content slots synchronously.
+- Submit components once per frame inside an ImGida `Window` or an active Dear ImGui window. Keep the model, selection, text, textures, and actions in the application. An action returns activation for the current frame. A value control writes through its reference and reports a change. Menus and layout components invoke their content slots synchronously.
 - Give interactive widgets stable IDs within the current ImGui ID scope. Collection options borrow NUL-terminated UTF-8 IDs and labels. Single-choice APIs use a zero-based index and accept `-1` for an empty selection. Multiple-choice APIs take one zero/one byte per option. Remap indices by stable ID when reordering an application model.
 - Enable `ImGuiConfigFlags_NavEnableKeyboard` for keyboard traversal. Buttons and choices support mouse and keyboard activation. Text controls use Dear ImGui editing, undo, selection, clipboard, and host IME integration. The host dispatches actual shortcut commands and provides the corresponding platform services.
 - Layout uses logical pixels. Zero width fills the available space for editors and pickers. Controls with natural width measure the active font. Long action labels fit with an ellipsis. Form copy and panel descriptions wrap. Text editors scroll their content. Option lists scroll within their popup or list region.
 - `ThemeScope` chooses tokens and scale for the current context. Set `Theme::mediumFont` to a host-owned medium face when available. Keep font and texture resources alive through rendering. The gallery's 14 px Geist setup accounts for the font's em and ascent/descent metrics. The library installs no font or backend.
+
+## Application UI
+
+| Topic | Public APIs | Guide |
+| --- | --- | --- |
+| [Styles and behavior](USAGE.md#use-customization) | `MakeTheme`, `StyleScope`, `Styled`, `Behavior`, `Draw`, `Animate` | [Customization](CUSTOMIZATION.md) |
+| [Window](USAGE.md#use-window) | `Window`, `ChildWindow` | [Window composition](LAYOUT.md#compose-a-window) |
+| [Layout](USAGE.md#use-layout) | `Row`, `Stack`, `Flex`, `Grid`, `Wrap`, `Spacer`, `Container`, `Card`, `Panel`, `ScrollArea` | [Layout](LAYOUT.md#choose-a-layout) |
+| [Typography](USAGE.md#use-typography) | `Heading`, `Text`, `Paragraph`, `Caption`, `Code`, `Link` | [Text roles](LAYOUT.md#set-type-and-handle-links) |
+| [Navigation](USAGE.md#use-navigation) and [split panes](USAGE.md#use-splitter) | `Sidebar`, `NavigationGroup`, `NavigationItem`, `Splitter` | [Resizable sidebar](PATTERNS.md#a-resizable-sidebar) |
+| [Forms](USAGE.md#use-forms) and [disclosure](USAGE.md#use-disclosure) | `FormRow`, `SearchField`, `NumberInput`, `Collapsible`, `Accordion` | [Responsive controls](PATTERNS.md#responsive-controls-and-optional-details) |
+| [Feedback](USAGE.md#use-feedback) | `Skeleton`, `Toast` | [Loading and confirmation](PATTERNS.md#loading-and-confirmation) |
 
 ## Icons
 
@@ -74,7 +86,7 @@ Each component links to its public header. The examples column links to the rend
 - Input OTP supports printable ASCII. Mobile autofill, code delivery and verification services are outside the component.
 - The higher-level recipes cover selected examples. Button Group joins standard-height controls horizontally. Vertical groups support action entries only. Custom widgets do not automatically adopt the shared edges. The host handles file transfers. Item supports square image headers. Custom header and footer callbacks are unavailable. Textarea supports fixed and manually resizable heights. Automatic growth with content is unimplemented. Gallery forms show native examples rather than a full payment or file-import workflow.
 - Popup placement adapts to the space around the trigger. Available side and alignment options vary by component. RTL is outside the current scope.
-- Unimplemented components include Accordion, Card as a public component, Calendar, Carousel, Date Picker, Drawer, Sheet, Sidebar, Slider and Toast. Private gallery containers are example-host layout code.
+- Calendar, Carousel, Date Picker, Drawer, Sheet and Slider are still unimplemented.
 
 ## Gallery examples
 
@@ -82,7 +94,7 @@ Use **Find a component** to filter the sidebar by name or category. In narrow wi
 
 The **Code** tab shows the C++ source compiled into the gallery. **Copy code** includes the headers and example function. The **API reference** tab shows the signature, return behavior and parameter details. Use **Copy signature** to copy the declaration.
 
-Drag the divider to resize the preview and lower pane. Double-click it to restore the default split. In short windows the pane starts collapsed. Select either tab to open it or use the panel button to hide it.
+Drag the vertical divider to resize the sidebar or the horizontal divider to resize the preview and lower pane. Focus a divider and use the arrow keys for small adjustments. Double-click either line to restore its default position. In short windows the lower pane starts collapsed. Select either tab to open it or use the panel button to hide it.
 
 The [13 Button examples](../gallery/examples/button) cover Basic, Size, Default, Outline, Secondary, Ghost, Destructive, Link, Icon, With Icon, Rounded, Spinner and Button Group. Size pairs four text buttons with matching square icon buttons. Spinner shows both placements.
 

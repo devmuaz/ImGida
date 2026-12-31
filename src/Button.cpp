@@ -1,4 +1,6 @@
 #include <ImGida/Button.hpp>
+#include <ImGida/Behavior.hpp>
+#include <ImGida/Theme.hpp>
 #include "detail/Icons.hpp"
 #include <ImGida/Spinner.hpp>
 
@@ -52,7 +54,8 @@ namespace ImGida {
             ButtonState state,
             float rounding,
             const ButtonOptions& options,
-            bool popupOpen
+            bool popupOpen,
+            const Interaction& interaction
         ) {
             const ImVec2 min = ImGui::GetItemRectMin();
             const ImVec2 max = ImGui::GetItemRectMax();
@@ -72,21 +75,33 @@ namespace ImGida {
             // Fade the primary surface once. Fading the contrasting ink over it again dulls the label.
             if (state == ButtonState::Busy && options.variant == ButtonVariant::Primary)
                 fill.w *= .5f;
+            const auto& style = CurrentStyle();
+            const auto paint = style.Resolve(interaction);
+            fill = paint.background.value_or(fill);
+            colors.resting.foreground = paint.foreground.value_or(colors.resting.foreground);
+            if (style.animated.value_or(false))
+                fill = Animate("##surface", fill, theme.motion.fast, theme.motion.easing);
+            auto edge = paint.border.value_or(theme.inputBorder);
             auto& draw = *ImGui::GetWindowDrawList();
             const bool full =
                 rounding > 0 && rounding == (max.y - min.y) * .5f && max.x - min.x >= max.y - min.y;
-            const float border =
-                options.variant == ButtonVariant::Outline ? theme.metrics.borderWidth * scale : 0;
+            const float border = options.variant == ButtonVariant::Outline || paint.border
+                                     ? theme.metrics.borderWidth * scale
+                                     : 0;
             if (const auto corners = Detail::GroupCorners()) {
-                Detail::JoinedFrame(min, max, rounding, corners, fill, theme.inputBorder, border);
+                Detail::JoinedFrame(min, max, rounding, corners, fill, edge, border);
             } else if (full) {
                 Detail::Pill(draw, min, max, ImGui::GetColorU32(fill));
                 if (border > 0)
-                    Detail::Pill(draw, min, max, ImGui::GetColorU32(theme.inputBorder), border);
+                    Detail::Pill(draw, min, max, ImGui::GetColorU32(edge), border);
             } else {
                 draw.AddRectFilled(min, max, ImGui::GetColorU32(fill), rounding);
                 if (border > 0)
-                    draw.AddRect(min, max, ImGui::GetColorU32(theme.inputBorder), rounding, 0, border);
+                    draw.AddRect(min, max, ImGui::GetColorU32(edge), rounding, 0, border);
+            }
+            if (options.content) {
+                options.content({interaction, Draw{}, label.Text(), scale, Component::Button});
+                return false;
             }
             const ImU32 color = ImGui::GetColorU32(colors.resting.foreground);
 
@@ -143,6 +158,7 @@ namespace ImGida {
     } // namespace
 
     bool Button(std::string_view id, std::string_view label, const ButtonOptions& options) {
+        ComponentScope componentScope(Component::Button, options.style);
         return Detail::ButtonInRegion(id, label, options, ImGui::GetContentRegionAvail().x);
     }
 
@@ -157,11 +173,15 @@ namespace ImGida {
         const auto& [theme, scale] = selection;
         const bool xs = options.size == Size::ExtraSmall;
         const bool compact = options.size == Size::Compact;
-        Detail::FontScope face(theme.mediumFont, ButtonFontSize(options.size));
+        Detail::FontScope face(
+            theme.mediumFont, CurrentStyle().fontSize ? 0.f : ButtonFontSize(options.size)
+        );
         const auto& metrics = Detail::MetricsFor(theme.metrics, options.size);
         const Detail::Label text{label};
         const float height = Detail::ControlHeight(metrics, scale);
-        const float icon = ButtonIconSize(options.size, text.Empty());
+        const float icon = CurrentStyle().iconSize.value_or(
+            ButtonIconSize(options.size, text.Empty()) * theme.metrics.iconSize / 16
+        );
         const float diameter = (options.icon ? icon : theme.metrics.indicatorSize) * scale;
         const float gap = (xs || compact ? std::min(4.f, theme.metrics.gap) : theme.metrics.gap) * scale;
         const float indicatorSpace = diameter + gap;
@@ -172,7 +192,8 @@ namespace ImGida {
                 : std::ceil(text.Width() + 2.0f * paddingX + (options.icon ? indicatorSpace : 0.f));
         auto keys = Detail::Keycaps(nullptr, {}, options.keys);
         const float suffix = keys.x > 0 ? keys.x + 8 * scale : 0;
-        const float requestedWidth = options.width > 0.0f ? options.width * scale : naturalWidth + suffix;
+        const float requested = CurrentStyle().width.value_or(options.width);
+        const float requestedWidth = requested > 0.0f ? requested * scale : naturalWidth + suffix;
         const float width = std::clamp(requestedWidth, 1.0f, std::max(1.0f, room));
         const bool hasIndicator = options.state == ButtonState::Disabled
                                       ? options.showDisabledIcon || text.Empty()
@@ -204,8 +225,17 @@ namespace ImGida {
             if (state == ButtonState::Ready && (ImGui::GetItemFlags() & ImGuiItemFlags_Disabled)) {
                 state = ButtonState::Disabled;
             }
+            auto input = Behavior::LastItem(activated);
+            input.busy = state == ButtonState::Busy;
+            input.disabled = state == ButtonState::Disabled;
+            input.selected = popupOpen;
+            Detail::StateOpacity opacity(CurrentStyle().Resolve(input));
+            if (options.render) {
+                options.render({input, Draw{}, label, scale, Component::Button});
+                return input.activated;
+            }
             truncated = DrawContent(
-                text, {padding, diameter, gap, keys}, selection, state, rounding, options, popupOpen
+                text, {padding, diameter, gap, keys}, selection, state, rounding, options, popupOpen, input
             );
         }
 

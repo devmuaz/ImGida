@@ -1,4 +1,5 @@
 #include <ImGida/DataTable.hpp>
+#include <ImGida/Theme.hpp>
 #include <ImGida/Checkbox.hpp>
 #include <ImGida/DropdownMenu.hpp>
 #include <ImGida/Input.hpp>
@@ -348,6 +349,7 @@ namespace ImGida {
         DataTableState& state,
         const DataTableOptions& options
     ) {
+        ComponentScope componentScope(Component::DataTable, options.style);
         if (columns.empty() || columns.size() + options.selectable + bool(options.actions) >= 512)
             return;
 

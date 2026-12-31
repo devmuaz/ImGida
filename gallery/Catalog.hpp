@@ -1,11 +1,18 @@
 #pragma once
 #include "ExamplePage.hpp"
+#include "Playground.hpp"
 #include <ImGida/ImGida.hpp>
 #include <array>
 #include <string>
 
 namespace Gallery {
     enum class Page {
+        Playground,
+        Customization,
+        Layout,
+        Typography,
+        Window,
+        Splitter,
         Button,
         Badge,
         Checkbox,
@@ -16,6 +23,7 @@ namespace Gallery {
         Toggle,
         ButtonGroup,
         ToggleGroup,
+        Forms,
         Input,
         Textarea,
         InputGroup,
@@ -24,6 +32,8 @@ namespace Gallery {
         Select,
         Combobox,
         RadioGroup,
+        Disclosure,
+        Feedback,
         Alert,
         Attachment,
         Avatar,
@@ -34,6 +44,7 @@ namespace Gallery {
         Progress,
         Table,
         DataTable,
+        Navigation,
         Breadcrumb,
         Command,
         Menubar,
@@ -52,6 +63,7 @@ namespace Gallery {
         std::array<ImFont*, 4> weights{};
         GalleryImages images{};
         Page page = Page::Button;
+        Playground playground;
         std::string filter;
         ImVec2 clearMin{}, clearMax{};
         bool focusFilter = false;

@@ -50,14 +50,19 @@ namespace ImGida::Detail {
         Color(ImGuiCol_CheckMark, t.text);
         Color(ImGuiCol_NavCursor, t.focus);
         Color(ImGuiCol_Separator, t.border);
-        Var(ImGuiStyleVar_FrameBorderSize, s);
+        Var(ImGuiStyleVar_FrameBorderSize, t.metrics.borderWidth * s);
         Var(ImGuiStyleVar_FrameRounding, t.metrics.radius * s);
-        Var(ImGuiStyleVar_PopupRounding, 10 * s);
-        Var(ImGuiStyleVar_PopupBorderSize, s);
-        Var(ImGuiStyleVar_FramePadding, {10 * s, std::max(3 * s, (32 * s - ImGui::GetFontSize()) / 2)});
+        Var(ImGuiStyleVar_PopupRounding, t.metrics.popupRadius * s);
+        Var(ImGuiStyleVar_PopupBorderSize, t.metrics.borderWidth * s);
+        Var(ImGuiStyleVar_FramePadding,
+            {t.metrics.standard.paddingX * s,
+             std::max(
+                 t.metrics.fieldPaddingY * s, (t.metrics.standard.height * s - ImGui::GetFontSize()) / 2
+             )});
     }
 
     float Skin::Width(float logical) const {
+        logical = CurrentStyle().width.value_or(logical);
         const float room = std::max(1.0f, ImGui::GetContentRegionAvail().x);
         return logical > 0 ? std::min(room, logical * style.scale) : room;
     }
@@ -80,7 +85,7 @@ namespace ImGida::Detail {
             return {{{}, theme.text}, {}, {}};
         case ButtonVariant::Ghost:
         case ButtonVariant::Outline:
-            return {{variant == ButtonVariant::Outline ? theme.inputFill : ImVec4{}, theme.text},
+            return {{variant == ButtonVariant::Outline ? theme.inputFill : Color{}, theme.text},
                     theme.neutral.resting.background,
                     theme.neutral.hovered};
         }
@@ -107,6 +112,8 @@ namespace ImGida::Detail {
     }
 
     void Shimmer(ImDrawList& draw, int start, float left, float width, float scale) {
+        if (!CurrentTheme().motion.enabled)
+            return;
         const float band = 60 * scale;
         const float phase = static_cast<float>(std::fmod(ImGui::GetTime(), 1.8) / 1.8);
         const float center = left - band + (width + 2 * band) * phase;

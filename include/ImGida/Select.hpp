@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ImGida/Style.hpp>
+
 #include <ImGida/Composition.hpp>
 
 namespace ImGida {
@@ -26,6 +28,23 @@ namespace ImGida {
 
         /// Maximum list height in logical pixels. Zero uses the available viewport height.
         float maxPopupHeight = 320;
+
+        /// Fit the trigger to its current label and the popup to its longest option independently.
+        /// Explicit widths take precedence.
+        bool fitContent = false;
+        bool fitPopup = false;
+
+        /// Optional painting callbacks for the trigger and each visible option.
+        Renderer trigger{};
+        Renderer item{};
+
+        /// Extra controls after the options. Reserve footerHeight logical pixels for their layout.
+        Content footer{};
+        float footerHeight = 36;
+        Style popupStyle{};
+
+        /// Override the active theme and enclosing style scopes for this instance.
+        Style style{};
     };
 
     /// Open the list with a click, Space, Enter or Down. Navigate with arrows or type a prefix of the

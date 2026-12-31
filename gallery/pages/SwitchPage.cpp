@@ -30,6 +30,11 @@ namespace Gallery {
             {"card", "bool", "false", "Make the full field clickable and tint it when selected."},
             {"width", "float", "384", "Field width in logical pixels. Zero fills the available space."},
             {"control", "ToggleOptions", "{}", "Size, disabled and invalid settings for SwitchField."},
+            {"fullRow", "bool", "false", "Include the description in the hit area without requiring a card."},
+            {"render", "Renderer", "{}",
+             "Replace the visible control while retaining input and focus handling."},
+            {"style", "Style", "{}",
+             "Override inherited properties for this instance, including supported interaction states."},
         };
     } // namespace
 

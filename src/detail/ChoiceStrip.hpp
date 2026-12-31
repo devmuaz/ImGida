@@ -29,7 +29,8 @@ namespace ImGida::Detail {
         Orientation orientation = Orientation::Horizontal,
         const ToggleGroupOptions* group = nullptr,
         int index = 0,
-        float tabWidth = 0
+        float tabWidth = 0,
+        const Renderer* render = nullptr
     );
 
     struct StripOptions {
@@ -39,6 +40,8 @@ namespace ImGida::Detail {
         const Content* more = nullptr;
         const RadioGroupOptions* radio = nullptr;
         bool radioCards = false;
+        bool fillWidth = false;
+        const Renderer* render = nullptr;
     };
 
     int Strip(

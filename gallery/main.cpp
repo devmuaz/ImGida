@@ -1,9 +1,11 @@
+#include <ImGida/Splitter.hpp>
 #include <ImGida/Theme.hpp>
 
 #include "Fonts.hpp"
 #include "Photos.hpp"
 #include "Catalog.hpp"
 #include "GalleryStyle.hpp"
+#include "SidebarItem.hpp"
 
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_opengl3.h>
@@ -11,6 +13,7 @@
 
 #include <array>
 #include <cstdio>
+#include <string_view>
 
 #ifdef IMGIDA_PREVIEWS
 #include "Previews.hpp"
@@ -21,8 +24,11 @@ namespace {
 
     using ImGida::Theme;
 
+    constexpr float sidebarWidth = 220;
+
     struct GalleryState {
         Gallery::Catalog catalog;
+        float navigationWidth = sidebarWidth;
         bool darkMode = false;
     };
 
@@ -48,29 +54,31 @@ namespace {
         const bool visible = ImGui::Begin("ImGida gallery", nullptr, windowFlags);
         ImGui::PopStyleVar(2);
         if (visible) {
-            const auto origin = ImGui::GetCursorScreenPos();
-            const auto size = ImGui::GetContentRegionAvail();
-            const bool narrow = size.x < 760 * scale;
-            const ImVec2 navSize = narrow ? ImVec2{size.x, 60 * scale} : ImVec2{220 * scale, size.y};
-            const ImVec2 end{origin.x + navSize.x, origin.y + navSize.y};
-            auto& draw = *ImGui::GetWindowDrawList();
-            draw.AddRectFilled(origin, end, colors.sidebar);
-            draw.AddRectFilled(
-                narrow ? ImVec2{origin.x, end.y - scale} : ImVec2{end.x - scale, origin.y}, end, colors.rule
-            );
-            constexpr auto flags = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
-            ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 0);
-            if (ImGui::BeginChild("navigation", navSize, ImGuiChildFlags_NavFlattened, flags))
+            const bool narrow = ImGui::GetContentRegionAvail().x < 760 * scale;
+            const float thickness = narrow ? 1.f : 8.f;
+            float barHeight = 59;
+            const ImGida::Draw background;
+            const auto navigation = [&] {
+                SidebarBackground(background, colors.split.sidebar, narrow ? 0 : thickness / 2);
+                ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 0);
                 state.catalog.Navigation(theme, scale, narrow, state.darkMode);
-            ImGui::EndChild();
-            ImGui::SetCursorScreenPos(narrow ? ImVec2{origin.x, end.y} : ImVec2{end.x, origin.y});
-            ImGui::PushID(static_cast<int>(state.catalog.page));
-            const bool showPage = ImGui::BeginChild("catalog", {}, ImGuiChildFlags_NavFlattened, flags);
-            ImGui::PopStyleVar();
-            if (showPage)
+                ImGui::PopStyleVar();
+            };
+            const auto catalog = [&] {
+                ImGui::PushID(static_cast<int>(state.catalog.page));
                 state.catalog.Draw(theme, scale);
-            ImGui::EndChild();
-            ImGui::PopID();
+                ImGui::PopID();
+            };
+            (void)ImGida::Splitter(
+                "gallery", narrow ? barHeight : state.navigationWidth, navigation, catalog,
+                {.orientation = narrow ? ImGida::Orientation::Vertical : ImGida::Orientation::Horizontal,
+                 .minFirst = narrow ? barHeight : 196.f,
+                 .minSecond = narrow ? 64.f : 460.f,
+                 .thickness = thickness,
+                 .resetSize = sidebarWidth,
+                 .disabled = narrow,
+                 .style = colors.split.Divider()}
+            );
         }
         ImGui::End();
     }
@@ -251,8 +259,10 @@ namespace {
             state.catalog.images.avatars = {avatar(0), avatar(1), avatar(2), avatar(3), avatar(4)};
         }
 
-        int Run() const {
+        int Run(bool playground) const {
             GalleryState state;
+            if (playground)
+                state.catalog.page = Gallery::Page::Playground;
             SupplyAssets(state);
 #ifdef IMGIDA_PREVIEWS
             try {
@@ -309,11 +319,11 @@ namespace {
 
 } // namespace
 
-int main() {
+int main(int argc, char** argv) {
     GalleryHost gallery;
     if (!gallery.Initialize()) {
         std::fputs("Could not initialize the ImGida gallery.\n", stderr);
         return 1;
     }
-    return gallery.Run();
+    return gallery.Run(argc > 1 && std::string_view(argv[1]) == "--playground");
 }

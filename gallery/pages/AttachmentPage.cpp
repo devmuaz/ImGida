@@ -59,8 +59,8 @@ namespace Gallery {
             288,
             true};
         auto preview = theme;
-        preview.canvas = theme.canvas.x < .5f ? theme.canvas
-                                              : ImGui::ColorConvertU32ToFloat4(IM_COL32(247, 247, 247, 255));
+        if (theme.canvas.x >= .5f)
+            preview.canvas = ImGida::Color::Hex("#F7F7F7");
         ImGida::ThemeScope scope(preview, scale);
         page.Draw(preview, codeFont, scale, {}, images);
     }

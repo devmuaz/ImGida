@@ -1,4 +1,5 @@
 #include <ImGida/Breadcrumb.hpp>
+#include <ImGida/Theme.hpp>
 #include <ImGida/DropdownMenu.hpp>
 #include "detail/Icons.hpp"
 #include "detail/Primitives.hpp"
@@ -50,6 +51,7 @@ namespace ImGida {
     } // namespace
 
     bool BreadcrumbLink(std::string_view id, std::string_view label, Icon trailingIcon) {
+        ComponentScope componentScope(Component::Breadcrumb);
         Detail::Skin skin(id);
         return Crumb(label, trailingIcon, true, 12);
     }
@@ -59,6 +61,7 @@ namespace ImGida {
     }
 
     int Breadcrumb(std::string_view id, Options path, const BreadcrumbOptions& options) {
+        ComponentScope componentScope(Component::Breadcrumb, options.style);
         if (path.empty())
             return -1;
         Detail::Skin skin(id);

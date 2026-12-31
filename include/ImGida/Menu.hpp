@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ImGida/Style.hpp>
+
 #include <ImGida/Composition.hpp>
 
 namespace ImGida {
@@ -23,6 +25,9 @@ namespace ImGida {
 
         /// Color treatment for the text and its highlight.
         MenuVariant variant = MenuVariant::Default;
+
+        /// Override the active theme and enclosing style scopes for this instance.
+        Style style{};
     };
 
     /// Draw an action or a checkable row in a menu. An ordinary action closes the menu. A checkable row

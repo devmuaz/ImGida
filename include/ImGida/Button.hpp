@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ImGida/Style.hpp>
+
 #include <ImGida/Control.hpp>
 #include <ImGida/Icon.hpp>
 
@@ -101,6 +103,16 @@ namespace ImGida {
 
         /// Show a ban symbol beside the label when disabled. Applies to text buttons.
         bool showDisabledIcon = true;
+
+        /// Replace only the contents. ImGida paints the frame, including hover and press states.
+        /// Supply a width or label for sizing. The callback receives the full button bounds.
+        Renderer content{};
+
+        /// Replace the visual presentation while retaining input, focus and ID handling.
+        Renderer render{};
+
+        /// Override the active theme and enclosing style scopes for this instance.
+        Style style{};
     };
 
     /// Submit a button in the current ImGui window. The button drops shortcut hints before shortening the

@@ -31,6 +31,15 @@ namespace Gallery {
             {"invalid", "bool", "false", "Apply the error border without changing the selection."},
             {"groupSeparators", "bool", "false", "Draw a rule between consecutive groups."},
             {"maxPopupHeight", "float", "320", "Height limit in logical pixels. Zero uses the viewport."},
+            {"fitContent", "bool", "false", "Size the trigger to the current value when no width is given."},
+            {"fitPopup", "bool", "false", "Size the popup to its longest option when popupWidth is zero."},
+            {"trigger", "Renderer", "{}", "Paint the trigger using the selected label or placeholder."},
+            {"item", "Renderer", "{}", "Paint each visible option using its final bounds and state."},
+            {"footer", "Content", "{}", "Submit extra controls below the list."},
+            {"footerHeight", "float", "36", "Reserve logical pixels for the footer."},
+            {"popupStyle", "Style", "{}", "Style the popup independently of its trigger."},
+            {"style", "Style", "{}",
+             "Override inherited properties for this instance, including supported interaction states."},
         };
     } // namespace
 

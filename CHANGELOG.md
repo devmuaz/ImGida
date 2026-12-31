@@ -1,5 +1,20 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Application windows, callback-based layouts, containers, typography, sidebar navigation and resizable split panes.
+- Search and number inputs, responsive form rows, collapsible sections, accordions, skeletons and toasts.
+- Six light and dark theme presets, component defaults, scoped styles, state overrides, custom rendering, drawing helpers and headless interactions.
+- Float and color animations, reduced motion and an interactive Theme Playground with C++ export.
+- 30 illustrated gallery examples, a migration guide and interaction tests for customization, layout and application controls.
+
+### Changed
+
+- Select supports independent content sizing, custom triggers, rows and footers. Tabs can fill the available width. Switch fields can include the description in their hit area.
+- Theme colors now use `ImGida::Color` and options carry new style and callback fields. Rebuild all consumers against the updated headers and library. See the [migration guide](docs/MIGRATION.md).
+
 ## [v0.1.0](https://github.com/devmuaz/ImGida/releases/tag/v0.1.0) — 2026-12-29
 
 ### Added

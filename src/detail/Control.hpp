@@ -51,6 +51,10 @@ namespace ImGida::Detail {
             return m_Width;
         }
 
+        std::string_view Text() const {
+            return {m_Begin, static_cast<std::size_t>(m_End - m_Begin)};
+        }
+
         bool Empty() const {
             return m_Begin == m_End;
         }

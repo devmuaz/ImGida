@@ -1,4 +1,5 @@
 #include <ImGida/ToggleGroup.hpp>
+#include <ImGida/Theme.hpp>
 #include "detail/ChoiceStrip.hpp"
 
 namespace ImGida {
@@ -27,6 +28,7 @@ namespace ImGida {
         Orientation o,
         const ToggleGroupOptions& config
     ) {
+        ComponentScope componentScope(Component::ToggleGroup, config.style);
         const int result = ToggleStrip(id, options, selected, {}, o, config);
         if (result < 0)
             return false;
@@ -41,6 +43,7 @@ namespace ImGida {
         Orientation o,
         const ToggleGroupOptions& config
     ) {
+        ComponentScope componentScope(Component::ToggleGroup, config.style);
         if (pressed.size() != options.size())
             return false;
         const int result = ToggleStrip(id, options, -1, pressed, o, config);

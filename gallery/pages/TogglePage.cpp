@@ -20,6 +20,10 @@ namespace Gallery {
             {"size", "Size", "Standard", "ExtraSmall, Compact, Standard, Large or Comfortable."},
             {"disabled", "bool", "false", "Dim the toggle and prevent mouse and keyboard changes."},
             {"icon", "Icon", "nullptr", "Optional leading icon, such as Lucide::ImGui::Bookmark."},
+            {"render", "Renderer", "{}",
+             "Replace the visible control while retaining input and focus handling."},
+            {"style", "Style", "{}",
+             "Override inherited properties for this instance, including supported interaction states."},
         };
     } // namespace
 

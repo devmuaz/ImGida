@@ -3,6 +3,7 @@
 
 #include <ImGida/Button.hpp>
 #include <ImGida/Select.hpp>
+#include <ImGida/Splitter.hpp>
 #include <ImGida/Tabs.hpp>
 #include <ImGida/Tooltip.hpp>
 #include <Lucide/ImGui/BookOpen.hpp>
@@ -458,42 +459,19 @@ namespace Gallery {
             }
         }
 
-        void ResizeHandle(const Palette& colors, float height, float available, float s, ImGuiID key) {
-            const auto p = ImGui::GetCursorScreenPos();
-            const float width = ImGui::GetContentRegionAvail().x;
-            const float center = p.x + width / 2;
-            ImGui::InvisibleButton("resize", {width, 8 * s});
-            const bool active = ImGui::IsItemActive();
-            const bool hot = active || ImGui::IsItemHovered();
-            if (hot)
-                ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeNS);
-            auto* store = ImGui::GetStateStorage();
-            if (active && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
-                store->SetFloat(key, 0);
-            else if (active && ImGui::IsMouseDragging(ImGuiMouseButton_Left, 0))
-                store->SetFloat(
-                    key, std::clamp((height + ImGui::GetIO().MouseDelta.y) / available, .1f, .9f)
-                );
-            Rule({p.x, p.y + 4 * s}, width, hot ? colors.accent : colors.rule, s);
-            ImGui::GetWindowDrawList()->AddRectFilled(
-                {center - 15 * s, p.y + 3 * s}, {center + 15 * s, p.y + 6 * s},
-                hot ? colors.accent : ImGui::GetColorU32(colors.muted, .6f), 2 * s
-            );
-        }
-
         void Inspector(
             const ExamplePage& page,
             const Example& example,
             const Theme& theme,
             ImFont* font,
             float s,
-            ImGuiID collapsedKey,
-            bool collapsed
+            bool& collapsed
         ) {
             const auto colors = Colors(theme.canvas.x < .5f);
             auto* store = ImGui::GetStateStorage();
             const auto tabKey = ImGui::GetID("tab");
-            int tab = collapsed ? -1 : store->GetInt(tabKey);
+            const bool hidden = collapsed;
+            int tab = hidden ? -1 : store->GetInt(tabKey);
             const auto pos = ImGui::GetCursorScreenPos();
             const float width = ImGui::GetContentRegionAvail().x;
             const float inset = (width < 560 * s ? 16 : 24) * s;
@@ -510,7 +488,7 @@ namespace Gallery {
                 ThemeScope scope(toolbar, s);
                 if (Tabs("inspector", tabs, tab, Orientation::Horizontal, TabVariant::Line)) {
                     store->SetInt(tabKey, tab);
-                    store->SetBool(collapsedKey, false);
+                    collapsed = false;
                 }
             }
             const bool api = store->GetInt(tabKey) == 1;
@@ -524,8 +502,8 @@ namespace Gallery {
                     "collapse", collapsed ? Lucide::ImGui::PanelBottomOpen : Lucide::ImGui::PanelBottomClose,
                     collapsed ? "Show details" : "Hide details"
                 ))
-                store->SetBool(collapsedKey, !collapsed);
-            if (collapsed)
+                collapsed = !hidden;
+            if (hidden)
                 return;
             ImGui::SetCursorScreenPos({pos.x, pos.y + 41 * s});
             if (api) {
@@ -541,12 +519,16 @@ namespace Gallery {
                 ImGui::EndChild();
             } else {
                 ImGui::PushID(example.title);
-                CodeBlock(example.sample.code, theme, font, s, false);
+                DrawSourceCode(example.sample.code, theme, font, s);
                 ImGui::PopID();
             }
         }
 
     } // namespace
+
+    void DrawSourceCode(const char* code, const Theme& theme, ImFont* font, float scale) {
+        CodeBlock(code, theme, font, scale, false);
+    }
 
     void ExamplePage::Draw(
         const Theme& theme,
@@ -561,30 +543,43 @@ namespace Gallery {
         const auto& example = examples[index];
         ExampleCaption(example, index, static_cast<int>(examples.size()), colors, scale);
 
-        const auto origin = ImGui::GetCursorScreenPos();
         auto* store = ImGui::GetStateStorage();
         const auto collapsedKey = ImGui::GetID("collapsed"), splitKey = ImGui::GetID("split");
-        const float available = std::max(1.f, ImGui::GetContentRegionAvail().y - 49 * scale);
-        const bool collapsed = store->GetBool(collapsedKey, available < 290 * scale);
-        const float preferred = (example.previewHeight > 0 ? example.previewHeight : previewHeight) * scale;
+        constexpr float toolbar = 41, thickness = 8;
+        const float available = std::max(1.f, ImGui::GetContentRegionAvail().y / scale - toolbar - thickness);
+        const bool collapsed = store->GetBool(collapsedKey, available < 290);
+        const float preferred = example.previewHeight > 0 ? example.previewHeight : previewHeight;
+        const float minimum = std::min(104.f, available * .4f);
+        const float initial = std::min(available - minimum, std::max(available * .5f, preferred));
         const float ratio = store->GetFloat(splitKey);
-        const float requested = ratio > 0 ? ratio * available : std::max(available * .50f, preferred);
-        const float minimum = std::min(104 * scale, available * .4f);
-        const float height =
-            collapsed ? available : std::round(std::clamp(requested, minimum, available - minimum));
-        ImGui::PushID(example.title);
-        Preview(example, theme, scale, height, weights, codeFont, images, shaded);
-        ImGui::PopID();
-        ImGui::SetCursorScreenPos({origin.x, origin.y + height});
-        if (collapsed)
-            Rule(
-                {origin.x, origin.y + height + 4 * scale}, ImGui::GetContentRegionAvail().x, colors.rule,
-                scale
+        float height = collapsed ? available : ratio > 0 ? ratio * available : initial;
+        bool hide = collapsed;
+        const auto preview = [&] {
+            ImGui::PushID(example.title);
+            Preview(
+                example, theme, scale, ImGui::GetContentRegionAvail().y, weights, codeFont, images, shaded
             );
-        else
-            ResizeHandle(colors, height, available, scale, splitKey);
-        ImGui::SetCursorScreenPos({origin.x, origin.y + height + 8 * scale});
-        Inspector(*this, example, theme, codeFont, scale, collapsedKey, collapsed);
+            ImGui::PopID();
+        };
+        const auto inspector = [&] {
+            Inspector(*this, example, theme, codeFont, scale, hide);
+        };
+        if (Splitter(
+                "details", height, preview, inspector,
+                {.orientation = Orientation::Vertical,
+                 .minFirst = minimum,
+                 .minSecond = toolbar + (collapsed ? 0 : minimum),
+                 .thickness = thickness,
+                 .resetSize = initial,
+                 .disabled = collapsed,
+                 .style = colors.split.Divider()}
+            )) {
+            // A reset follows the active example's preferred height as the window resizes.
+            const bool reset = std::round(height * scale) == std::round(initial * scale);
+            store->SetFloat(splitKey, reset ? 0 : height / available);
+        }
+        if (hide != collapsed)
+            store->SetBool(collapsedKey, hide);
         ImGui::PopID();
     }
 } // namespace Gallery

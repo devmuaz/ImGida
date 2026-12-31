@@ -3,6 +3,9 @@
 #include <ImGida/Theme.hpp>
 
 namespace ImGida::Tests {
+    void LayoutInteractions();
+    void CustomizationInteractions();
+    void PatternsInteractions();
     // Component tests
     void AlertInteractions(float scale);
     void AlertDialogInteractions(const Theme& theme, float scale);

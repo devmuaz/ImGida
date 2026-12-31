@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ImGida/Style.hpp>
+
 #include <imgui.h>
 #include <string>
 #include <string_view>
@@ -49,6 +51,9 @@ namespace ImGida {
 
         /// Gap in logical pixels between groups, including the dash.
         float separatorWidth = 16;
+
+        /// Override the active theme and enclosing style scopes for this instance.
+        Style style{};
     };
 
     /// Edit a code with a visual slot per character. Slots and gaps shrink to fit the row. Drag or use Shift

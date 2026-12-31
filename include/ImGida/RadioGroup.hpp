@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ImGida/Style.hpp>
+
 #include <ImGida/Composition.hpp>
 
 namespace ImGida {
@@ -17,6 +19,9 @@ namespace ImGida {
 
         /// Gap in logical pixels after the leading indicator in plain radio rows.
         float labelGap = 8;
+
+        /// Override the active theme and enclosing style scopes for this instance.
+        Style style{};
     };
 
     /// Select one option by clicking its indicator, label or wrapped description. Arrow keys, Home and End

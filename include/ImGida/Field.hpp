@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ImGida/Style.hpp>
+
 #include <ImGida/Composition.hpp>
 #include <initializer_list>
 
@@ -27,6 +29,9 @@ namespace ImGida {
 
         /// In vertical layout, move the description between the label and the control.
         bool descriptionAbove = false;
+
+        /// Override the active theme and enclosing style scopes for this instance.
+        Style style{};
     };
 
     /// Draw a label and control together. Clicking the label requests focus for the next focusable item in

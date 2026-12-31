@@ -31,6 +31,18 @@ endif()
 
 # Each public component has a matching header and implementation.
 set(ImGida_components
+    Style
+    Motion
+    Draw
+    Behavior
+    Layout
+    Typography
+    Window
+    Navigation
+    Forms
+    Disclosure
+    Feedback
+    Splitter
     Alert
     AlertDialog
     Attachment
@@ -101,6 +113,7 @@ configure_file(cmake/Version.hpp.in "${ImGida_generated}/ImGida/Version.hpp" @ON
 target_sources(ImGida PUBLIC FILE_SET HEADERS BASE_DIRS include "${ImGida_generated}" FILES
     "${ImGida_generated}/ImGida/Version.hpp"
     ${ImGida_headers}
+    include/ImGida/Types.hpp
     include/ImGida/Composition.hpp
     include/ImGida/ImGida.hpp)
 target_link_libraries(ImGida PUBLIC "$<BUILD_INTERFACE:${IMGIDA_IMGUI_TARGET}>")

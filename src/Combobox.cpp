@@ -1,4 +1,5 @@
 #include <ImGida/Combobox.hpp>
+#include <ImGida/Theme.hpp>
 #include <ImGida/DropdownMenu.hpp>
 #include "detail/Icons.hpp"
 #include "detail/MenuSurface.hpp"
@@ -214,7 +215,8 @@ namespace ImGida {
             // Share the filtered group boundaries and row sizes between sizing and rendering.
             template <typename Visit> float Rows(Visit visit) const {
                 float height = 0;
-                const float row = std::max(28 * scale, ImGui::GetFontSize() + 6 * scale);
+                const float row =
+                    std::max(CurrentTheme().metrics.optionHeight * scale, ImGui::GetFontSize() + 6 * scale);
                 std::string_view group;
                 for (int i = 0; i < static_cast<int>(selection.choices.size()); ++i) {
                     const auto& item = selection.choices[i];
@@ -274,7 +276,8 @@ namespace ImGida {
                         if (heading)
                             MenuLabel(item.group);
                         if (Detail::ChoiceRow(
-                                item, i == index, selection.Checked(i), false, scale, theme, 6, stacked
+                                item, i == index, selection.Checked(i), false, scale, theme, 6, stacked,
+                                opt.item, Component::Combobox
                             ))
                             picked = i;
                         const auto delta = ImGui::GetIO().MouseDelta;
@@ -330,8 +333,10 @@ namespace ImGida {
             Entry entry;
             if (popup) {
                 const auto* text = selection.HasValue() ? selection.choices[selection.index].label : hint;
-                entry.activate =
-                    Detail::PickerTrigger(skin, text, false, width, opt.disabled, opt.invalid, open);
+                entry.activate = Detail::PickerTrigger(
+                    skin, text, !selection.HasValue(), width, opt.disabled, opt.invalid, open, opt.trigger,
+                    Component::Combobox
+                );
             } else {
                 entry = DrawEntry(
                     skin, selection, query, hint, width, opt, open ? EntryMode::Frame : EntryMode::Closed
@@ -365,7 +370,8 @@ namespace ImGida {
             const float below = vp->WorkPos.y + vp->WorkSize.y - b.y, above = a.y - vp->WorkPos.y;
             const float chrome = 8 * s + (popup ? ImGui::GetFrameHeight() + 4 * s : 0);
             const float content = Suggestions{selection, opt, query, s}.Rows([](int, bool, bool, bool) {});
-            const float desired = std::max(28 * s, std::min(content, opt.maxListHeight * s));
+            const float desired =
+                std::max(CurrentTheme().metrics.optionHeight * s, std::min(content, opt.maxListHeight * s));
             const bool flip = below < desired + chrome + 5 * s && above > below;
             const float height = std::max(1.f, std::min(desired, (flip ? above : below) - chrome - 5 * s));
             const float w = std::min(opt.popupWidth > 0 ? opt.popupWidth * s : b.x - a.x, vp->WorkSize.x);
@@ -450,6 +456,7 @@ namespace ImGida {
         float width,
         const ComboboxOptions& options
     ) {
+        ComponentScope componentScope(Component::Combobox, options.style);
         Selection selection{choices, selected, {}, false};
         const bool changed = DrawCombobox(id, selection, query, hint, width, options);
         selected = selection.index;
@@ -465,6 +472,7 @@ namespace ImGida {
         float width,
         const ComboboxOptions& options
     ) {
+        ComponentScope componentScope(Component::Combobox, options.style);
         if (selected.size() != choices.size())
             return false;
         Selection selection{choices, -1, selected, true};

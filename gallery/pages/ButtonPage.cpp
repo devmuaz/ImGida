@@ -32,6 +32,13 @@ namespace Gallery {
             {"radius", "Radius or float", "Default", "Default, None, Small, Large, Full or a custom radius."},
             {"icon", "Icon", "nullptr", "An optional drawing callback, such as Lucide::ImGui::Download."},
             {"iconPosition", "IconPosition", "Leading", "Leading or Trailing relative to the label."},
+            {"keys", "std::span", "{}", "Optional keycaps after the action label."},
+            {"showDisabledIcon", "bool", "true", "Show the disabled indicator beside text."},
+            {"content", "Renderer", "{}", "Paint custom content on the standard button frame."},
+            {"render", "Renderer", "{}",
+             "Replace the visible control while retaining input and focus handling."},
+            {"style", "Style", "{}",
+             "Override inherited properties for this instance, including supported interaction states."},
         };
     } // namespace
 

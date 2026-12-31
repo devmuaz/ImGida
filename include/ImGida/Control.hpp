@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ImGida/Style.hpp>
+
 /// Immediate-mode components for Dear ImGui. Submit controls in an active window each frame.
 /// Keep IDs stable across frames and unique within their enclosing ImGui ID scope. Enable
 /// ImGuiConfigFlags_NavEnableKeyboard in the host to navigate controls with the keyboard.
@@ -34,6 +36,12 @@ namespace ImGida {
 
         /// Mark an enabled checkbox or switch as invalid. Toggle ignores this flag.
         bool invalid = false;
+
+        /// Replace the visual presentation while retaining input, focus and ID handling.
+        Renderer render{};
+
+        /// Override the active theme and enclosing style scopes for this instance.
+        Style style{};
     };
 
 } // namespace ImGida

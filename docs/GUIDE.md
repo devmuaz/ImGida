@@ -2,16 +2,53 @@
 
 [Browse all component previews and C++ examples](USAGE.md) or use the links below for API behavior, state management, and customization.
 
-After [linking ImGida](DEVELOPMENT.md#link-from-a-host-application), submit controls once per frame inside an active Dear ImGui window. Keep application data and actions in the host. The snippets below assume those values and actions are in scope.
+After [linking ImGida](DEVELOPMENT.md#link-from-a-host-application), submit controls once per frame inside an ImGida `Window` or an existing Dear ImGui window. Keep application data and actions in the host. The snippets below assume those values and actions are in scope.
 
 Use `<ImGida/ImGida.hpp>` to include the full catalog. The public headers document defaults, return values, ownership, and component-specific options. [Component status and verification](COMPONENTS.md)
 
+- **Application UI** · [Customization](#use-customization) · [Windows](#use-window) · [Layout](#use-layout) · [Typography](#use-typography) · [Sidebar](#use-navigation) · [Splitter](#use-splitter) · [Form helpers](#use-forms) · [Disclosure](#use-disclosure) · [Feedback](#use-feedback)
 - **Actions and choices** · [Button](#use-button) · [Button Group](#use-button-group) · [Checkbox and Switch](#use-checkbox-and-switch) · [Toggle](#use-toggle) · [Toggle Group](#use-toggle-group) · [Select](#use-select) · [Combobox](#use-combobox) · [Radio Group](#use-radio-group)
 - **Forms** · [Label](#use-label) · [Input](#use-input) · [Textarea](#use-textarea) · [Input Group](#use-input-group) · [Input OTP](#use-input-otp) · [Field](#use-field)
 - **Display** · [Badge](#use-badge) · [Spinner](#use-spinner) · [Separator](#use-separator) · [Alert](#use-alert) · [Attachment](#use-attachment) · [Avatar](#use-avatar) · [Empty](#use-empty) · [Item](#use-item) · [Kbd](#use-kbd) · [Marker](#use-marker) · [Progress](#use-progress) · [Table](#use-table) · [Data Table](#use-data-table)
 - **Navigation** · [Breadcrumb](#use-breadcrumb) · [Command](#use-command) · [Menubar](#use-menubar) · [Tabs](#use-tabs)
 - **Overlays** · [Alert Dialog](#use-alert-dialog) · [Context Menu](#use-context-menu) · [Dialog](#use-dialog) · [Dropdown Menu](#use-dropdown-menu) · [Hover Card](#use-hover-card) · [Popover](#use-popover) · [Tooltip](#use-tooltip)
 - **Customization** · [Icons](#use-icons) · [Themes](#use-a-theme) · [Interactive states](#inspect-interactive-states) · [Form example](#compose-a-form)
+
+## Use Customization
+
+Start with the [five levels of customization](CUSTOMIZATION.md) or try the [Theme Playground](PLAYGROUND.md). Choose light or dark, edit a live preset, then copy the generated C++. See [migration from v0.1.0](MIGRATION.md) when updating an existing application.
+
+## Use Window
+
+Use `Window` and `ChildWindow` to scope contents to a named window. The host starts the frame. ImGida pairs window begin and end calls and skips the contents when collapsed. [Window example](LAYOUT.md#compose-a-window)
+
+## Use Layout
+
+Use `Stack` or `Row` for a simple sequence. Use `Flex` for fixed and growing columns, `Grid` for equal columns, and `Wrap` for content-sized items. Group content in `Card`, `Panel`, `Container` or `ScrollArea`. [Choosing a layout](LAYOUT.md#choose-a-layout)
+
+## Use Typography
+
+Set font roles on `theme.typography`. Use `Heading`, `Text`, `Paragraph`, `Caption`, `Code` and `Link` with optional alignment and wrapping. [Fonts and links](LAYOUT.md#set-type-and-handle-links)
+
+## Use Navigation
+
+Group selectable `NavigationItem` calls inside a scrollable `Sidebar` using `NavigationGroup`. Store the active page in your application. [Sidebar example](PATTERNS.md#a-resizable-sidebar)
+
+## Use Splitter
+
+Pass the preferred first pane extent by reference and supply one callback per pane. Drag the divider or focus it and press the arrow keys. [Resizable panes](PATTERNS.md#a-resizable-sidebar)
+
+## Use Forms
+
+Give `FormRow` a label, a control callback and an optional description. It stacks the control below the label at narrow widths. `SearchField` and `NumberInput` own the editor interactions. [Responsive controls](PATTERNS.md#responsive-controls-and-optional-details)
+
+## Use Disclosure
+
+Use `Collapsible` for an independently toggled section or `Accordion` for grouped sections. Keep expansion state in the application. [Optional details](PATTERNS.md#responsive-controls-and-optional-details)
+
+## Use Feedback
+
+Use `Skeleton` to reserve space during loading. Use `Toast` to show a temporary confirmation. [Feedback example](PATTERNS.md#loading-and-confirmation)
 
 ## Use Button
 
@@ -139,6 +176,8 @@ The caller decides when to show an error. For example, a form can require accept
 The [Description example](../gallery/examples/checkbox/CheckboxDescription.cpp) uses `FieldDescription` from `<ImGida/Field.hpp>` to wrap helper text below the label. The standard box is 16 logical pixels wide and `theme.metrics.checkboxGap` defaults to 8.
 
 ### Switch fields and choice cards
+
+Enable `SwitchFieldOptions::fullRow` to include the description in the switch target without drawing a card.
 
 `Switch` draws the track before its label with an 8 px gap by default. The standard track measures 32 × 18.4 logical pixels. Pass `{.size = ImGida::Size::ExtraSmall}` for the small 24 × 14 track.
 
@@ -385,6 +424,8 @@ See [all 11 Field previews](COMPONENTS.md#field) for more combinations, includin
 
 ## Use Select
 
+Use `.fitContent = true` to size the trigger to its current selection and `.fitPopup = true` to size the popup independently. Explicit widths take priority. Supply `trigger` or `item` renderers to customize painting, and `footer` for extra controls. [Picker slots](USAGE.md#example-custompicker)
+
 [`Select`](../include/ImGida/Select.hpp) picks one item from a list. Keep a zero-based index across frames and initialize it to `-1` to display the placeholder. The function returns true only when the index changes.
 
 ```cpp
@@ -606,6 +647,8 @@ bool ConversationStatus() {
 
 ## Use Progress
 
+Pass a stable ID before the value to animate changes, for example `ImGida::Progress("upload", fraction, "Uploading")`. The overload without an ID updates immediately.
+
 Pass a fraction from 0 to 1 to [`Progress`](../include/ImGida/Progress.hpp). Add a label to show the task name and percentage above the track.
 
 ```cpp
@@ -739,6 +782,8 @@ bool FileMenu(bool& bookmarks) {
 The host handles Save and binds its keyboard shortcut. Pass a boolean pointer to `MenuItem` for a checkbox or share an integer across `MenuRadioItem` calls for a single choice. Both keep the menu open. Use `Submenu` to nest actions. See the [five gallery examples](COMPONENTS.md#menubar).
 
 ## Use Tabs
+
+Pass `TabsOptions{.fillWidth = true}` for equal-width tabs, or supply an `item` renderer for custom tab contents and appearance.
 
 [`Tabs`](../include/ImGida/Tabs.hpp) updates a caller-owned index and returns true when it changes. Draw the corresponding panel each frame, including frames when the selection stays the same.
 

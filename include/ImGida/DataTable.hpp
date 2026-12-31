@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ImGida/Style.hpp>
+
 #include <ImGida/Table.hpp>
 #include <functional>
 #include <set>
@@ -95,6 +97,9 @@ namespace ImGida {
         /// Add a menu to each row. The callback receives the original record while its menu is open. Draw the
         /// menu items here and defer changes to the source data until DataTable returns.
         std::function<void(const DataTableRow&)> actions{};
+
+        /// Override the active theme and enclosing style scopes for this instance.
+        Style style{};
     };
 
     /// Filter, sort and paginate borrowed records. Sorting preserves the order of equal rows and leaves

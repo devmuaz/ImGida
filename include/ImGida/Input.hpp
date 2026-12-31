@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ImGida/Style.hpp>
+
 #include <string>
 #include <string_view>
 
@@ -24,6 +26,9 @@ namespace ImGida {
 
         /// Mask single-line text on screen. The caller's string still contains the original text.
         bool password = false;
+
+        /// Override the active theme and enclosing style scopes for this instance.
+        Style style{};
     };
 
     /// Edit a single line with Dear ImGui selection, undo, clipboard and input method support. Click or Tab
@@ -51,6 +56,9 @@ namespace ImGida {
 
         /// Text to display when the filename is empty.
         std::string_view placeholder = "No file chosen";
+
+        /// Override the active theme and enclosing style scopes for this instance.
+        Style style{};
     };
 
     /// Draw a file selection trigger. The host opens the picker and supplies the chosen name on the next

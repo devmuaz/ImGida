@@ -6,6 +6,20 @@
 
 namespace ImGida::Detail {
 
+    // Resolve state-specific alpha relative to the host, preserving disabled containers.
+    class StateOpacity {
+      public:
+        explicit StateOpacity(const StateStyle& state);
+        ~StateOpacity();
+        StateOpacity(const StateOpacity&) = delete;
+        StateOpacity& operator=(const StateOpacity&) = delete;
+
+      private:
+        bool m_Pushed = false;
+    };
+
+    float RoleSize(TextStyle role);
+
     // Counts each push so a component can return early without leaking host style or identity.
     class Skin {
       public:

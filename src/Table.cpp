@@ -1,4 +1,5 @@
 #include <ImGida/Table.hpp>
+#include <ImGida/Theme.hpp>
 #include "detail/TableGrid.hpp"
 #include <algorithm>
 #include <cmath>
@@ -36,6 +37,7 @@ namespace ImGida {
         std::span<const TableRow> rows,
         const TableOptions& options
     ) {
+        ComponentScope componentScope(Component::Table, options.style);
         if (columns.empty() || columns.size() >= 512) // Dear ImGui's column limit.
             return;
         Detail::Skin skin(id);

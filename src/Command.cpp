@@ -1,4 +1,5 @@
 #include <ImGida/Command.hpp>
+#include <ImGida/Theme.hpp>
 #include "detail/Icons.hpp"
 #include "detail/ChoiceList.hpp"
 #include "detail/TextEditor.hpp"
@@ -8,7 +9,8 @@
 namespace ImGida {
     namespace {
         float ResultsHeight(Options items, std::string_view query, float scale) {
-            const float row = std::max(32 * scale, ImGui::GetFontSize() + 6 * scale);
+            const float row =
+                std::max(CurrentTheme().metrics.commandHeight * scale, ImGui::GetFontSize() + 6 * scale);
             float height = 0;
             std::string_view group;
             for (const auto& item : items) {
@@ -159,6 +161,7 @@ namespace ImGida {
     } // namespace Detail
 
     int Command(std::string_view id, Options options, std::string& query, const char* hint, float height) {
+        ComponentScope componentScope(Component::Command);
         Detail::Skin skin(id);
         skin.Surface();
         int result = -1;
@@ -178,6 +181,7 @@ namespace ImGida {
         float maxHeight,
         float width
     ) {
+        ComponentScope componentScope(Component::Command, {}, false);
         int result = -1;
         Detail::Modal(
             id, {}, {}, open,

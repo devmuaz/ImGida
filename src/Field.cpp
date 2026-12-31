@@ -1,10 +1,14 @@
 #include <ImGida/Field.hpp>
+#include <ImGida/Theme.hpp>
 #include "detail/Primitives.hpp"
 #include <algorithm>
 
 namespace ImGida {
     void FieldDescription(std::string_view text, float width) {
+        ComponentScope componentScope(Component::Field);
         const auto [theme, scale] = Detail::ThemeSelection::Current();
+        const auto role = theme.typography.description;
+        Detail::FontScope font(CurrentStyle().font ? CurrentStyle().font : role.font, Detail::RoleSize(role));
         const float inset = width > 0 ? std::max(0.f, ImGui::GetContentRegionAvail().x - width * scale) : 0;
         Detail::Text(text, theme.mutedText, {.rightInset = inset});
     }
@@ -43,6 +47,7 @@ namespace ImGida {
     } // namespace
 
     void FieldGroup(std::string_view id, const Content& fields, float gap) {
+        ComponentScope componentScope(Component::Field);
         StackFields(id, {}, {}, fields, gap);
     }
 
@@ -52,10 +57,12 @@ namespace ImGida {
         const Content& fields,
         std::string_view description
     ) {
+        ComponentScope componentScope(Component::Field);
         StackFields(id, legend, description, fields, 20);
     }
 
     void FieldRow(std::string_view id, std::initializer_list<FieldColumn> fields, float gap, float minWidth) {
+        ComponentScope componentScope(Component::Field);
         if (fields.size() == 0)
             return;
         Detail::Skin skin(id);
@@ -84,11 +91,12 @@ namespace ImGida {
     }
 
     void Field(std::string_view id, std::string_view label, const Content& control, const FieldOptions& opt) {
+        ComponentScope componentScope(Component::Field, opt.style);
         Detail::Skin skin(id);
         const auto& [t, s] = skin.style;
         ImGui::BeginGroup();
         skin.Var(ImGuiStyleVar_DisabledAlpha, .5f);
-        ImGui::PushStyleVarY(ImGuiStyleVar_ItemSpacing, 8 * s);
+        ImGui::PushStyleVarY(ImGuiStyleVar_ItemSpacing, t.metrics.fieldGap * s);
         ImGui::BeginDisabled(opt.disabled);
         const float pad = opt.orientation == Orientation::Vertical ? t.metrics.fieldLabelPaddingY * s : 0;
         const bool above =

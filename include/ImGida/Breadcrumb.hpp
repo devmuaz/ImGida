@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ImGida/Style.hpp>
+
 #include <ImGida/Composition.hpp>
 
 namespace ImGida {
@@ -19,6 +21,9 @@ namespace ImGida {
         /// returns true on activation. The current page, ellipsis and overflow items keep their built-in
         /// rendering.
         std::function<bool(const Option&)> renderLink;
+
+        /// Override the active theme and enclosing style scopes for this instance.
+        Style style{};
     };
 
     /// Draw a muted, keyboard-accessible ancestor link.

@@ -1,4 +1,5 @@
 #include <ImGida/Menu.hpp>
+#include <ImGida/Theme.hpp>
 #include "detail/Icons.hpp"
 #include "detail/MenuSurface.hpp"
 #include "detail/Typeahead.hpp"
@@ -128,7 +129,7 @@ namespace ImGida {
         ) {
             Detail::Skin skin(label);
             const float s = skin.style.scale;
-            float h = std::max(28 * s, ImGui::GetFontSize() + 6 * s);
+            float h = std::max(CurrentTheme().metrics.optionHeight * s, ImGui::GetFontSize() + 6 * s);
             bool wrap = false;
             if (MenuPanel::Kind() == MenuKind::Menubar) {
                 const float leading = (keepOpen + (opts.icon || (opts.inset && !keepOpen))) * 22 * s;
@@ -183,6 +184,7 @@ namespace ImGida {
         bool* checked,
         const MenuItemOptions& opts
     ) {
+        ComponentScope componentScope(Component::Menu, opts.style);
         if (!MenuRow(label, shortcut, enabled, checked && *checked, checked != nullptr, opts))
             return false;
         if (checked)
@@ -197,6 +199,7 @@ namespace ImGida {
         bool enabled,
         const MenuItemOptions& opts
     ) {
+        ComponentScope componentScope(Component::Menu, opts.style);
         if (!MenuRow(label, nullptr, enabled, selected == value, true, opts) || selected == value)
             return false;
         selected = value;
@@ -204,6 +207,7 @@ namespace ImGida {
     }
 
     void MenuLabel(std::string_view text, bool inset) {
+        ComponentScope componentScope(Component::Menu);
         auto [t, s] = Detail::ThemeSelection::Current();
         const bool inBar = MenuPanel::Kind() == MenuKind::Menubar;
         Detail::FontScope face(t.mediumFont, inBar ? 0 : ImGui::GetStyle().FontSizeBase * 12 / 14);
@@ -221,6 +225,7 @@ namespace ImGida {
     }
 
     void MenuSeparator() {
+        ComponentScope componentScope(Component::Menu);
         const auto [t, s] = Detail::ThemeSelection::Current();
         ImGui::Dummy({1, 9 * s});
         float y = ImGui::GetItemRectMin().y + 4 * s;
@@ -232,11 +237,12 @@ namespace ImGida {
     }
 
     void Submenu(const char* label, const Content& items, bool enabled, Icon icon) {
+        ComponentScope componentScope(Component::Menu);
         const auto style = Detail::ThemeSelection::Current();
         float s = style.scale;
         auto a = ImGui::GetCursorScreenPos();
         float width = ImGui::GetContentRegionAvail().x;
-        float h = std::max(28 * s, ImGui::GetFontSize() + 6 * s);
+        float h = std::max(CurrentTheme().metrics.optionHeight * s, ImGui::GetFontSize() + 6 * s);
         auto* parent = ImGui::GetWindowDrawList();
         const auto kind = MenuPanel::Kind();
         const bool inBar = kind == MenuKind::Menubar;

@@ -1,4 +1,5 @@
 #include <ImGida/Toggle.hpp>
+#include <ImGida/Theme.hpp>
 #include "detail/ChoiceStrip.hpp"
 
 namespace ImGida {
@@ -10,10 +11,12 @@ namespace ImGida {
         const ToggleOptions& options,
         Icon icon
     ) {
+        ComponentScope componentScope(Component::Toggle, options.style);
         const auto style = variant == ToggleVariant::Outline ? ButtonVariant::Outline : ButtonVariant::Ghost;
         const auto item = Detail::DrawSegment(
             id, label, options.disabled, pressed, Detail::StripKind::Toggle, style,
-            ImDrawFlags_RoundCornersAll, options.size, icon
+            ImDrawFlags_RoundCornersAll, options.size, icon, Orientation::Horizontal, nullptr, 0, 0,
+            &options.render
         );
         if (item.activated)
             pressed = !pressed;

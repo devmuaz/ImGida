@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ImGida/Style.hpp>
+
 #include <ImGida/Composition.hpp>
 #include <imgui.h>
 
@@ -59,6 +61,9 @@ namespace ImGida {
 
         /// Animate the filename independently of the transfer state.
         bool shimmer = false;
+
+        /// Override the active theme and enclosing style scopes for this instance.
+        Style style{};
     };
 
     /// Request for the host to handle after submitting an attachment.

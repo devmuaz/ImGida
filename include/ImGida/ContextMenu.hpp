@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ImGida/Style.hpp>
+
 #include <ImGida/Menu.hpp>
 
 namespace ImGida {
@@ -45,6 +47,9 @@ namespace ImGida {
 
         /// Gap from the anchor in logical pixels.
         float sideOffset = 4;
+
+        /// Override the active theme and enclosing style scopes for this instance.
+        Style style{};
     };
 
     /// Attach a menu to the preceding item each frame. Right-click opens it at the pointer. The Menu key or

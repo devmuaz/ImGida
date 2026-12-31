@@ -30,4 +30,15 @@ namespace ImGida {
         TabVariant variant = TabVariant::Default
     );
 
+    struct TabsOptions {
+        Orientation orientation = Orientation::Horizontal;
+        TabVariant variant = TabVariant::Default;
+        /// Give every tab equal space and fill the available width.
+        bool fillWidth = false;
+        Renderer item{};
+        Style style{};
+    };
+
+    [[nodiscard]] bool Tabs(std::string_view id, Options choices, int& selected, const TabsOptions& options);
+
 } // namespace ImGida

@@ -41,6 +41,10 @@ namespace Gallery {
             {"popup", "bool", "false", "Use a button with search inside the popup for a single selection."},
             {"popupWidth", "float", "0", "Popup width in logical pixels. Zero matches the trigger."},
             {"maxListHeight", "float", "244", "Maximum height of the scrolling rows in logical pixels."},
+            {"trigger", "Renderer", "{}", "Paint the button in single-selection popup mode."},
+            {"item", "Renderer", "{}", "Paint each visible option using its final bounds and state."},
+            {"style", "Style", "{}",
+             "Override inherited properties for this instance, including supported interaction states."},
         };
     } // namespace
 

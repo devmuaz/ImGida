@@ -1,4 +1,5 @@
 #include <ImGida/Marker.hpp>
+#include <ImGida/Theme.hpp>
 #include "detail/Primitives.hpp"
 #include <algorithm>
 #include <cmath>
@@ -80,14 +81,17 @@ namespace ImGida {
     }
 
     void Marker(std::string_view text, MarkerVariant variant, const Content& icon) {
+        ComponentScope componentScope(Component::Marker);
         DrawMarker(text, {.variant = variant}, false, icon);
     }
 
     void Marker(std::string_view text, const MarkerOptions& options) {
+        ComponentScope componentScope(Component::Marker, options.style);
         DrawMarker(text, options, false);
     }
 
     bool MarkerButton(std::string_view id, std::string_view text, const MarkerOptions& options) {
+        ComponentScope componentScope(Component::Marker, options.style);
         const Detail::ControlScope scope(id, 0, {}, false);
         return DrawMarker(text, options, true);
     }

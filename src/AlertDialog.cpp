@@ -1,4 +1,5 @@
 #include <ImGida/AlertDialog.hpp>
+#include <ImGida/Theme.hpp>
 #include "detail/Modal.hpp"
 #include "detail/Primitives.hpp"
 #include <algorithm>
@@ -93,6 +94,7 @@ namespace ImGida {
         bool& open,
         const AlertDialogOptions& options
     ) {
+        ComponentScope componentScope(Component::AlertDialog, options.style, false);
         const bool wasOpen = open;
         const bool small = options.size == AlertDialogSize::Small;
         DialogResult result = DialogResult::None;

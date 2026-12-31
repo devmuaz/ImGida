@@ -52,3 +52,17 @@
 #include <ImGida/ToggleGroup.hpp>
 #include <ImGida/Tooltip.hpp>
 #include <ImGida/Version.hpp>
+
+#include <ImGida/Types.hpp>
+#include <ImGida/Style.hpp>
+#include <ImGida/Motion.hpp>
+#include <ImGida/Draw.hpp>
+#include <ImGida/Behavior.hpp>
+#include <ImGida/Layout.hpp>
+#include <ImGida/Typography.hpp>
+#include <ImGida/Window.hpp>
+#include <ImGida/Navigation.hpp>
+#include <ImGida/Forms.hpp>
+#include <ImGida/Disclosure.hpp>
+#include <ImGida/Feedback.hpp>
+#include <ImGida/Splitter.hpp>

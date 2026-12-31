@@ -1,4 +1,5 @@
 #include <ImGida/Item.hpp>
+#include <ImGida/Theme.hpp>
 #include "detail/Primitives.hpp"
 #include "detail/Typeahead.hpp"
 #include <algorithm>
@@ -103,7 +104,7 @@ namespace ImGida {
             const float mid = top + row / 2;
             const float radius = (menu ? 8 : t.metrics.radius) * s;
             bool activated = false;
-            auto fill = variant == ItemVariant::Muted ? t.neutral.resting.background : ImVec4{};
+            auto fill = variant == ItemVariant::Muted ? t.neutral.resting.background : Color{};
             fill.w *= .5f;
             ImGui::BeginGroup();
             if (interactive) {
@@ -169,6 +170,7 @@ namespace ImGida {
         const Content& actions,
         const ItemOptions& options
     ) {
+        ComponentScope componentScope(Component::Item, options.style);
         DrawItem(id, title, description, variant, media, actions, options, false);
     }
 
@@ -181,10 +183,12 @@ namespace ImGida {
         const Content& trailing,
         const ItemOptions& options
     ) {
+        ComponentScope componentScope(Component::Item, options.style);
         return DrawItem(id, title, description, variant, media, trailing, options, true);
     }
 
     void ItemGroup(std::string_view id, const Content& items, float gap) {
+        ComponentScope componentScope(Component::Item);
         Detail::Skin skin(id);
         ImGui::BeginGroup();
         ImGui::PushStyleVarY(ImGuiStyleVar_ItemSpacing, std::max(0.f, gap) * skin.style.scale);
@@ -195,6 +199,7 @@ namespace ImGida {
     }
 
     void ItemImage(ImTextureRef image, float side) {
+        ComponentScope componentScope(Component::Item);
         const float s = Detail::ThemeSelection::Current().scale;
         const float size = std::clamp(side * s, 1.f, std::max(1.f, ImGui::GetContentRegionAvail().x));
         ImGui::Dummy({size, size});

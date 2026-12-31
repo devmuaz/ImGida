@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ImGida/Style.hpp>
+
 #include <ImGida/Theme.hpp>
 #include <initializer_list>
 #include <optional>
@@ -29,6 +31,9 @@ namespace ImGida {
 
         /// Optional fill and text colors that override the neutral surface and muted text.
         std::optional<ColorPair> colors{};
+
+        /// Override the active theme and enclosing style scopes for this instance.
+        Style style{};
     };
 
     /// Measure the entire row without drawing it.

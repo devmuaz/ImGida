@@ -27,6 +27,10 @@ namespace Gallery {
             {"size", "Size", "Standard", "ExtraSmall, Compact, Standard, Large or Comfortable."},
             {"disabled", "bool", "false", "Suppress activation and dim the control."},
             {"invalid", "bool", "false", "Show a validation ring and error label unless disabled."},
+            {"render", "Renderer", "{}",
+             "Replace the visible control while retaining input and focus handling."},
+            {"style", "Style", "{}",
+             "Override inherited properties for this instance, including supported interaction states."},
         };
     } // namespace
 

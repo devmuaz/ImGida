@@ -1,4 +1,5 @@
 #include <ImGida/HoverCard.hpp>
+#include <ImGida/Theme.hpp>
 #include "detail/MenuSurface.hpp"
 #include "detail/Popup.hpp"
 #include <algorithm>
@@ -48,6 +49,7 @@ namespace ImGida {
     }
 
     void HoverCard(std::string_view id, const Content& preview, const HoverCardOptions& options) {
+        ComponentScope componentScope(Component::HoverCard, options.style, false);
         const bool hover = ImGui::IsItemHovered(ImGuiHoveredFlags_NoNavOverride);
         const bool focus = Detail::KeyboardFocusVisible();
         const auto a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
@@ -118,6 +120,7 @@ namespace ImGida {
     }
 
     void HoverCardContent(std::string_view title, std::string_view description, std::string_view caption) {
+        ComponentScope componentScope(Component::HoverCard);
         Detail::PanelHeader(title, description, false);
         if (!caption.empty()) {
             Detail::FontScope small(nullptr, ImGui::GetStyle().FontSizeBase * 12 / 14);

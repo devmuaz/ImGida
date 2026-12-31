@@ -1,9 +1,11 @@
 #include <ImGida/Separator.hpp>
+#include <ImGida/Theme.hpp>
 #include "detail/Primitives.hpp"
 #include <algorithm>
 
 namespace ImGida {
     void Separator(Orientation orientation, float length) {
+        ComponentScope componentScope(Component::Separator);
         const auto [t, s] = Detail::ThemeSelection::Current();
         bool horizontal = orientation == Orientation::Horizontal;
         float extent = length > 0   ? length * s

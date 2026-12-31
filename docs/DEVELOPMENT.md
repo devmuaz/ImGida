@@ -4,7 +4,7 @@ Run the commands below from the repository root. For the quickest way to launch 
 
 ## Link from a host application
 
-The host supplies the Dear ImGui target, active context and window, frame loop, fonts, and backends. ImGida uses Dear ImGui's public API and requires version 1.92.7 or newer. Use the same Dear ImGui build and configuration throughout the application.
+The host supplies the Dear ImGui target, active context, frame loop, fonts and backends. Submit the UI inside [ImGida windows](LAYOUT.md#compose-a-window) or existing Dear ImGui windows. ImGida uses Dear ImGui's public API and requires version 1.92.7 or newer. Use the same Dear ImGui build and configuration throughout the application.
 
 The [FetchContent example](../README.md#install-with-cmake) builds a pinned version. For a fully reproducible checkout, use the full commit hash of the reviewed release as `GIT_TAG`. To use vendored sources with an existing target named `my_imgui`, add the source directory directly.
 

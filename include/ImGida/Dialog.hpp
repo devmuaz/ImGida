@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ImGida/Style.hpp>
+
 #include <ImGida/Composition.hpp>
 
 namespace ImGida {
@@ -32,6 +34,9 @@ namespace ImGida {
 
         /// Align the pinned actions within the footer.
         DialogFooterAlign footerAlign = DialogFooterAlign::End;
+
+        /// Override the active theme and enclosing style scopes for this instance.
+        Style style{};
     };
 
     /// Submit this modal every frame. Opening requests focus for the first focusable control in the body.
