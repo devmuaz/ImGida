@@ -30,10 +30,10 @@ namespace ImGida {
             skin.Var(ImGuiStyleVar_ChildRounding, t.metrics.radius * s);
             skin.Var(ImGuiStyleVar_ChildBorderSize, t.metrics.borderWidth * s);
             const bool block = slots.above || slots.below || slots.multilineHeight > 0;
-            const float paddingX = t.metrics.standard.paddingX * s;
+            const float paddingX = t.ControlDimensions().paddingX * s;
             skin.Var(ImGuiStyleVar_WindowPadding, {paddingX, block ? 8 * s : 0});
             skin.Var(ImGuiStyleVar_DisabledAlpha, .5f);
-            const float rowHeight = std::max(t.metrics.standard.height * s, ImGui::GetFrameHeight());
+            const float rowHeight = std::max(t.ControlDimensions().height * s, ImGui::GetFrameHeight());
             const ImGuiChildFlags autoHeight =
                 block ? ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysAutoResize : 0;
             bool edited = false, active = false;

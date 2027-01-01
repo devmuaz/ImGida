@@ -145,6 +145,7 @@ int main(int argc, char** argv) {
         RUN(DataTable, DataTableInteractions, scale);
         RUN(DataTable, DataTableMenus, scale);
         RUN(Table, TableInteractions, scale);
+        RUN(Table, TreeTableInteractions, scale);
         RUN(Table, TableWrapping, scale);
         RUN(Breadcrumb, BreadcrumbInteractions, scale);
         RUN(Command, CommandInteractions, scale);

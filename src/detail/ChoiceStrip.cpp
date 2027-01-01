@@ -58,7 +58,10 @@ namespace ImGida::Detail {
         const float h = group && group->itemSize.y > 0
                             ? group->itemSize.y * s
                             : ControlHeight(metrics, s) - (kind == StripKind::Tab ? 6 * s : 0);
-        const float diameter = (button ? ButtonIconSize(size, !group && textValue.empty()) : 16.f) * s;
+        const float diameter = (button ? ButtonIconSize(size, !group && textValue.empty())
+                                : tab  ? t.metrics.iconSize
+                                       : 16.f) *
+                               s;
         const float gap = (toggle ? std::min(t.metrics.gap, 4.f) : 6.f) * s;
         const float leading = icon ? diameter + (textValue.empty() ? 0.f : gap) : 0;
         const bool iconOnly = button && icon && textValue.empty();
@@ -217,14 +220,14 @@ namespace ImGida::Detail {
             FontScope face(t.mediumFont);
             const float pad = track ? 3 * s : 0;
             const float available = std::max(1.f, skin.Width(0) - 2 * pad);
-            const float rowHeight = ControlHeight(t.metrics.standard, s) - 2 * pad;
+            const float rowHeight = ControlHeight(MetricsFor(t.metrics, options.size), s) - 2 * pad;
             const float count = static_cast<float>(choices.size());
             gap = std::max(0.f, CurrentStyle().gap.value_or(track ? 0.f : 6.f));
             if (horizontal)
                 gap = std::min(gap, available / (2 * count * s));
             const float gaps = (count - 1) * gap * s;
             for (const auto& choice : choices) {
-                const float icon = choice.icon ? (*choice.label ? 22.f : 16.f) : 0.f;
+                const float icon = choice.icon ? t.metrics.iconSize + (*choice.label ? 6.f : 0.f) : 0.f;
                 const float countWidth = Counter(choice.badge);
                 const float width = Label(choice.label).Width() + (2 * TabPadding(kind) + icon) * s +
                                     (countWidth > 0 ? countWidth + 6 * s : 0.f);
@@ -308,7 +311,7 @@ namespace ImGida::Detail {
             const auto corners =
                 choices.empty() ? ImDrawFlags_RoundCornersAll : ImDrawFlags_RoundCornersRight;
             const auto trigger = DrawSegment(
-                "##more", "", false, ImGui::IsPopupOpen("content"), kind, variant, corners, Size::Standard,
+                "##more", "", false, ImGui::IsPopupOpen("content"), kind, variant, corners, options.size,
                 Icons::Overflow
             );
             DropdownAtAnchor(skin, trigger.activated, *more, true);

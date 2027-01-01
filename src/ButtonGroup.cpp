@@ -26,20 +26,20 @@ namespace ImGida {
         ComponentScope componentScope(Component::ButtonGroup, options.style);
         return Detail::Strip(
             id, actions, -1, options.orientation, Detail::StripKind::Action, options.variant, {},
-            {.size = options.size, .separator = options.separator}
+            {.size = options.size.value_or(componentScope.GetTheme().controlSize),
+             .separator = options.separator}
         );
     }
 
     int ButtonGroup(std::string_view id, Options actions, Orientation o, ButtonVariant variant) {
-        ComponentScope componentScope(Component::ButtonGroup);
-        return Detail::Strip(id, actions, -1, o, Detail::StripKind::Action, variant);
+        return ButtonGroup(id, actions, {.variant = variant, .orientation = o});
     }
 
     int ButtonGroup(std::string_view id, Options actions, const Content& more) {
         ComponentScope componentScope(Component::ButtonGroup);
         return Detail::Strip(
             id, actions, -1, Orientation::Horizontal, Detail::StripKind::Action, ButtonVariant::Outline, {},
-            {.more = &more}
+            {.size = componentScope.GetTheme().controlSize, .more = &more}
         );
     }
 } // namespace ImGida

@@ -39,7 +39,8 @@ namespace ImGida {
         /// Checkable and radio items stay open by default. Enable to close even on re-selection.
         bool closeOnActivate = false;
 
-        /// Called once after activation, including activation of the current radio choice.
+        /// Called once after the check state or radio selection has been updated. Also runs on ordinary
+        /// actions and when the user activates the current radio choice again.
         Content onActivate{};
 
         /// Muted detail directly after the label. Shrinks first when the panel is narrow.
@@ -84,8 +85,8 @@ namespace ImGida {
         const MenuItemOptions& options = {}
     );
 
-    /// Draw a passive section heading. Menubar headings occupy 28 logical pixels in height.
-    /// Other menus use a muted heading in a row 24 logical pixels high.
+    /// Draw a passive section heading. Embedded menubar headings occupy 28 logical pixels in height.
+    /// Other menus, including MainMenubar, use a muted heading in a row 24 logical pixels high.
     ///
     /// @param text Visible heading text.
     /// @param inset Indent the heading to align with rows that reserve icon space.

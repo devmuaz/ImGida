@@ -4,10 +4,16 @@
 
 namespace ImGida {
 
-    /// Compile-time version of the ImGida headers.
+    /// Major component of the configured ImGida version.
     inline constexpr int VersionMajor = @PROJECT_VERSION_MAJOR@;
+
+    /// Minor component of the configured ImGida version.
     inline constexpr int VersionMinor = @PROJECT_VERSION_MINOR@;
+
+    /// Numeric patch component, excluding any prerelease suffix.
     inline constexpr int VersionPatch = @PROJECT_VERSION_PATCH@;
+
+    /// Full version string, including any prerelease suffix and omitting the tag's leading v.
     inline constexpr std::string_view Version = "@ImGida_VERSION_FULL@";
 
 } // namespace ImGida

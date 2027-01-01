@@ -7,6 +7,9 @@
 
 namespace ImGida::Detail {
 
+    // Modal requests have no item from which to read the disabled state.
+    bool InDisabledGroup();
+
     // Resolve state-specific alpha relative to the host, preserving disabled containers.
     class StateOpacity {
       public:
@@ -156,6 +159,10 @@ namespace ImGida::Detail {
             text, available, lineHeight, wrap, pos, color, center ? .5f : 0.f, underline, link
         );
     }
+
+    // Submit actions once and return their width in screen pixels. Positive room lets a
+    // right-aligned group measure against the full row, independent of its current offset.
+    float ActionGroup(const char* id, const Content& actions, float room);
 
     // Fade only the glyph vertices emitted since start, leaving adjacent icons unchanged.
     void Shimmer(ImDrawList& draw, int start, float left, float width, float scale);

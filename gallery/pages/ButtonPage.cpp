@@ -25,7 +25,8 @@ namespace Gallery {
         constexpr Parameter parameters[] = {
             {"id", "std::string_view", "Required", "Unique within the current ImGui ID scope."},
             {"label", "std::string_view", "Required", "Visible text. Leave empty for an icon-only action."},
-            {"size", "Size", "Standard", "ExtraSmall, Compact, Standard, Large, Comfortable."},
+            {"size", "optional<Size>", "Theme::controlSize",
+             "ExtraSmall, Compact, Standard, Large, Comfortable."},
             {"variant", "ButtonVariant", "Primary", "Primary, Secondary, Outline, Ghost, Destructive, Link."},
             {"state", "ButtonState", "Ready", "Ready, Disabled or Busy. Only Ready can activate."},
             {"width", "float", "0.0f", "Zero fits the content. Positive widths use logical pixels."},

@@ -9,7 +9,7 @@
 namespace ImGida {
 
     /// Click the track or label, or press Space or Enter while focused, to toggle a setting.
-    /// With the built-in themes, the track measures 32 by 18.4 logical pixels at Size::Standard
+    /// With LightTheme() or DarkTheme(), the track measures 32 by 18.4 logical pixels at Size::Standard
     /// and 24 by 14 at Size::ExtraSmall.
     ///
     /// @param id Stable ID for the switch, unique in the current ImGui ID scope.
@@ -38,7 +38,7 @@ namespace ImGida {
         /// Size, disabled state, validation and optional label wrapping for the switch.
         ToggleOptions control{};
 
-        /// Include the description in the hit area even when the card border is hidden.
+        /// Include the description in the hit area and reserve at least the control's height.
         bool fullRow = false;
 
         /// Replace the visual presentation while retaining input, focus and ID handling.

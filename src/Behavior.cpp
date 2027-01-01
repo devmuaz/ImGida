@@ -20,7 +20,7 @@ namespace ImGida::Behavior {
             const float scale = CurrentScale();
             return {size.x > 0 ? std::min(size.x * scale, available) : available,
                     size.y > 0 ? size.y * scale
-                               : Detail::ControlHeight(CurrentTheme().metrics.standard, scale)};
+                               : Detail::ControlHeight(CurrentTheme().ControlDimensions(), scale)};
         }
     } // namespace
 

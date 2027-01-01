@@ -71,3 +71,13 @@ foreach(source IN LISTS interaction_suites)
     add_test(NAME "ImGida.${suite}" COMMAND ImGidaInteractionTests --suite "${suite}")
     set_tests_properties("ImGida.${suite}" PROPERTIES LABELS "${group}")
 endforeach()
+
+# Exercise the optional adapter when the host provides its renderer.
+if(TARGET RichMd::RichMd)
+    add_executable(ImGidaMarkdownTests integration/RichMarkdown.cpp support/Host.cpp)
+    target_include_directories(ImGidaMarkdownTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(ImGidaMarkdownTests PRIVATE ImGida::ImGida RichMd::RichMd)
+    target_compile_options(ImGidaMarkdownTests PRIVATE ${ImGida_warnings})
+    add_test(NAME ImGida.RichMarkdown COMMAND ImGidaMarkdownTests)
+    set_tests_properties(ImGida.RichMarkdown PROPERTIES LABELS integration)
+endif()

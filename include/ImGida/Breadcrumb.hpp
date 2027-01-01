@@ -8,7 +8,8 @@ namespace ImGida {
 
     /// Presentation and navigation of a breadcrumb path.
     struct BreadcrumbOptions {
-        /// Maximum visible items, including the ellipsis. Values below three disable collapsing.
+        /// Maximum visible items, including the ellipsis. A collapsed path keeps the first item and
+        /// the last visibleItems - 2 items. Values below three disable collapsing.
         int visibleItems = 0;
 
         /// Allow the ellipsis to open a menu of hidden ancestors. Clear for a passive ellipsis.

@@ -47,7 +47,8 @@ namespace ImGida {
         /// Borrowed texture for the square media tile. Takes precedence over the icon.
         ImTextureRef image{};
 
-        /// Make the first matching phrase in the description interactive, including wrapped lines.
+        /// First matching phrase in the description to make interactive, including wrapped lines.
+        /// Provide onLink to enable the link.
         std::string_view link{};
 
         /// Optional action invoked on link activation. The link leaves the decision pending.
@@ -56,7 +57,8 @@ namespace ImGida {
         /// Override the active theme and enclosing style scopes for this instance.
         Style style{};
 
-        /// Clear open on confirmation. Set false when an asynchronous task owns dismissal.
+        /// Clear open on confirmation. Set false to handle Confirm while the prompt stays open, for
+        /// example to start an asynchronous task and set busy on subsequent frames.
         bool closeOnConfirm = true;
 
         /// Show progress on the confirmation button and block actions, links and Escape.
@@ -89,15 +91,16 @@ namespace ImGida {
         const char* cancel = "Cancel"
     );
 
-    /// Submit a confirmation prompt with optional media and a description link. Escape cancels unless
-    /// busy. Backdrop clicks leave the prompt open.
+    /// Submit a confirmation prompt each frame with optional media and a description link. Escape
+    /// cancels unless busy. Backdrop clicks leave the prompt open.
     ///
     /// @param id Stable ID for the confirmation prompt, unique in the current ImGui ID scope.
     /// @param title Heading describing the decision.
     /// @param description Wrapping explanation of the action and its consequences.
-    /// @param[in,out] open Set true to present the dialog. Dismissal sets it to false.
+    /// @param[in,out] open Set true to present the prompt. Cancellation clears it. Confirmation clears
+    ///     it only when closeOnConfirm is true.
     /// @param options Panel size, action labels, destructive styling, media and link behavior.
-    /// @return Confirm on activation, Cancel on dismissal by the user, otherwise None.
+    /// @return Confirm on activation even if the prompt stays open, Cancel on dismissal, otherwise None.
     [[nodiscard]] DialogResult AlertDialog(
         std::string_view id,
         std::string_view title,

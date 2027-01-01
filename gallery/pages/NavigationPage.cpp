@@ -15,6 +15,7 @@ namespace Gallery {
             {"selected", "bool", "Required", "Whether this item represents the current page."},
             {"icon, trailingIcon", "Icon", "nullptr", "Add optional glyphs at either end of the row."},
             {"iconColor", "Optional color", "Label color", "Set the glyph tint separately from the label."},
+            {"size", "optional<Size>", "Theme::controlSize", "Override the size of this navigation item."},
             {"disabled", "bool", "false", "Skip pointer and keyboard activation."},
             {"render", "Renderer", "Empty", "Draw custom contents inside a navigation target."},
             {"style", "Style", "{}", "Override spacing, colors and per-state appearance."},

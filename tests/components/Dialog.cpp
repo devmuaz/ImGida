@@ -102,7 +102,8 @@ namespace ImGida::Tests {
         ImGui::GetStyle().FontScaleDpi = scale;
         bool open = true;
         ImVec2 panel{}, size{}, area{}, region{}, button{};
-        float scroll = 0, maxScroll = 0;
+        float scroll = 0, maxScroll = 0, maxScrollX = 0;
+        ImVec2 content{};
         std::string caption = "Close";
         float buttonWidth = 0, naturalWidth = 0;
         DialogOptions options{.width = 448, .showCloseButton = false, .scrollHeight = 476};
@@ -130,8 +131,13 @@ namespace ImGida::Tests {
                     region = ImGui::GetWindowSize();
                     scroll = ImGui::GetScrollY();
                     maxScroll = ImGui::GetScrollMaxY();
-                    for (int i = 0; i < 24; ++i)
-                        DialogParagraph("First line\nSecond line");
+                    maxScrollX = ImGui::GetScrollMaxX();
+                    if (content.y > 0) {
+                        ImGui::Dummy({content.x * scale, content.y * scale});
+                    } else {
+                        for (int i = 0; i < 24; ++i)
+                            DialogParagraph("First line\nSecond line");
+                    }
                 },
                 options
             );
@@ -201,6 +207,48 @@ namespace ImGida::Tests {
         options.resetScroll = false;
         settle();
         Check(scroll == 0 && maxScroll > 0, "the body can reveal the top after an error");
+
+        content = {100, 64};
+        options.maxBodyHeight = 180;
+        settle();
+        Check(matches(region.y, 476), "explicit scroll height takes priority over the body cap");
+        options.scrollHeight = 0;
+        settle();
+        Check(matches(region.y, 64) && maxScroll == 0, "a capped body fits short content");
+        const float shortHeight = size.y;
+        content.y = 540;
+        settle();
+        Check(
+            matches(region.y, 180) && matches(size.y - shortHeight, 116) && maxScroll > 0,
+            "a capped body grows only up to its limit"
+        );
+        const auto pinned = button;
+        options.horizontalBodyScroll = true;
+        content.x = 800;
+        settle();
+        Check(maxScrollX > 0 && maxScroll > 0, "wide body content can scroll on both axes");
+        for (int i = 0; i < 12; ++i) {
+            host.Frame(body);
+            Check(
+                matches(region.y, 180) && button.x == pinned.x && button.y == pinned.y,
+                "overflow keeps the body and pinned footer stable"
+            );
+        }
+        host.io.DisplaySize = {640 * scale, 300 * scale};
+        settle();
+        Check(
+            matches(size.y, 268) && matches(button.y - area.y - region.y, 33),
+            "the viewport constrains the body before the footer"
+        );
+        content.y = 64;
+        settle();
+        Check(maxScrollX > 0 && maxScroll == 0, "wide short content reserves only a horizontal scrollbar");
+        content.x = 100;
+        settle();
+        Check(
+            size.y == shortHeight && maxScroll == 0 && maxScrollX == 0,
+            "a capped body shrinks and releases both scrollbars"
+        );
         host.Click({button.x + 10, button.y + 10}, body);
         Check(!open, "custom footer button dismisses the dialog");
 

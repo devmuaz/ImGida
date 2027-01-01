@@ -38,7 +38,8 @@ namespace ImGida {
             value = std::isfinite(value) ? std::clamp(value, 0.0f, 1.0f) : 0.0f;
             const float w = skin.Width(width);
             const float line = std::max(20 * s, ImGui::GetFontSize());
-            const float caption = label.empty() ? 0 : line + 12 * s;
+            const float gap = std::max(0.f, CurrentStyle().gap.value_or(12.f)) * s;
+            const float caption = label.empty() ? 0 : line + gap;
             ImGui::Dummy({w, caption + std::max(1.f, CurrentStyle().height.value_or(4.f) * s)});
             if (!ImGui::IsItemVisible())
                 return;
@@ -91,6 +92,57 @@ namespace ImGida {
         ComponentScope scope(Component::Progress);
         value = std::isfinite(value) ? std::clamp(value, 0.f, 1.f) : 0.f;
         Track(Animate(id, value), label, width);
+    }
+
+    void SegmentedProgress(std::span<const ProgressSegment> segments, const Style& style) {
+        const ComponentScope scope(Component::Progress, style);
+        const auto& resolved = scope.GetStyle();
+        const float scale = scope.Scale();
+        const Detail::Skin skin("segmented-progress");
+        ImGui::Dummy({skin.Width(0), std::max(1.f, resolved.height.value_or(4) * scale)});
+        const auto item = Behavior::LastItem();
+        if (!item.visible)
+            return;
+
+        const auto colors = resolved.Resolve(item);
+        const Detail::StateOpacity opacity(colors);
+        const auto& bounds = item.bounds;
+        const float radius = resolved.radius ? *resolved.radius * scale : bounds.Height() * .5f;
+        const Draw draw;
+        // Normalize before adding so even several maximum finite weights cannot overflow.
+        double largest = 0;
+        for (const auto& segment : segments)
+            if (std::isfinite(segment.value))
+                largest = std::max(largest, segment.value);
+        if (largest == 0) {
+            draw.RoundedRect(
+                bounds, colors.background.value_or(scope.GetTheme().neutral.resting.background), radius
+            );
+            return;
+        }
+        const auto weight = [largest](double value) {
+            return std::isfinite(value) && value > 0 ? value / largest : 0.;
+        };
+        double total = 0;
+        for (const auto& segment : segments)
+            total += weight(segment.value);
+
+        // Snap shared edges to framebuffer pixels. Some backends truncate each scissor's
+        // origin and width separately, leaving a one-pixel gap between fractional clips.
+        const float density = std::max(1.f, ImGui::GetIO().DisplayFramebufferScale.x);
+        const auto snap = [density](float x) {
+            return std::round(x * density) / density;
+        };
+        double cumulative = 0;
+        float left = snap(bounds.min.x);
+        for (const auto& segment : segments) {
+            cumulative += weight(segment.value);
+            const float right = snap(bounds.min.x + bounds.Width() * static_cast<float>(cumulative / total));
+            draw.Clip({{left, bounds.min.y}, {right, bounds.max.y}}, [&] {
+                draw.RoundedRect(bounds, segment.color, radius);
+            });
+            left = right;
+        }
     }
 
     void Sparkline(std::span<const float> samples, const SparklineOptions& options) {

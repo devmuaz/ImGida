@@ -1,7 +1,10 @@
 #pragma once
 
 /// @file
-/// @brief Include the complete ImGida public API. For a single component, include its own header directly.
+/// @brief Include the built-in ImGida components, styling and layout APIs.
+///
+/// Individual components can also be included directly. To render Markdown, include
+/// `<ImGida/integrations/RichMarkdown.hpp>` separately and provide the imgui_rich_md dependency.
 ///
 /// Keep caller-owned state across frames. Unless stated otherwise, strings, spans and callback captures
 /// need to remain valid only for the duration of a call. The host owns textures and must keep them

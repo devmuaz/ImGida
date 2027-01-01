@@ -62,6 +62,7 @@ namespace ImGida::Tests {
     void SpinnerExamples(float scale);
     void SwitchInteractions(const Theme& theme, float scale);
     void TableInteractions(float scale);
+    void TreeTableInteractions(float scale);
     void TableWrapping(float scale);
     void TabsInteractions(const Theme& theme, float scale);
     void TextareaStates(const Theme& theme, float scale);

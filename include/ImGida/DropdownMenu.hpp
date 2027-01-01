@@ -30,8 +30,14 @@ namespace ImGida {
         Icon icon = nullptr
     );
 
-    /// Draw a configurable button and its anchored menu. The trigger stays highlighted while
-    /// the menu is open. Width sets the minimum menu width.
+    /// Draw a configurable button and its anchored menu. The trigger stays highlighted while the
+    /// menu is open. A final ButtonGroup slot aligns the menu to the right edge.
+    ///
+    /// @param id Stable ID for the dropdown menu, unique in the current ImGui ID scope.
+    /// @param label Trigger text. Leave empty with an icon for an icon-only button.
+    /// @param items Draw the menu contents each frame the menu is open.
+    /// @param placement Panel placement and shape. Width sets a minimum for the menu.
+    /// @param trigger Appearance and interaction settings for the built-in trigger button.
     void DropdownMenu(
         std::string_view id,
         std::string_view label,

@@ -12,7 +12,7 @@ namespace ImGida {
         /// Fallback text to center when the texture is empty.
         std::string_view initials;
 
-        /// Borrowed texture reference. Leave empty to show initials.
+        /// Leave empty to show initials. Keep the texture alive until the renderer has drawn the frame.
         ImTextureRef image{};
 
         /// Normalized texture coordinates at the upper-left of the crop.
@@ -25,7 +25,7 @@ namespace ImGida {
     /// Draw a circular image or fallback initials. Use a square crop to avoid stretching the image.
     ///
     /// @param initials Fallback text to center when the texture is empty.
-    /// @param image Borrowed texture reference. Leave empty to show initials.
+    /// @param image Optional texture. Keep it alive until the renderer has drawn the frame.
     /// @param diameter Circle diameter in logical pixels.
     /// @param uvMin Normalized texture coordinates at the upper-left of the crop.
     /// @param uvMax Normalized texture coordinates at the lower-right of the crop.

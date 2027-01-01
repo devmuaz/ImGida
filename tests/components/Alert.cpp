@@ -6,6 +6,7 @@
 #include <ImGida/Alert.hpp>
 #include <ImGida/Button.hpp>
 #include <ImGida/Icon.hpp>
+#include <ImGida/Layout.hpp>
 
 #include <cmath>
 
@@ -63,6 +64,36 @@ namespace ImGida::Tests {
         host.Key(ImGuiKey_Space, body);
         Check(clicks == 2, "alert action accepts keyboard activation");
 
+        auto compact = theme;
+        compact.controlSize = Size::Compact;
+        bool expanded = false;
+        int submissions = 0;
+        const Content banner = [&] {
+            ThemeScope scope(compact, scale);
+            Alert("sdk", "Check SDK", "", AlertVariant::Destructive, [&] {
+                ++submissions;
+                Row([&] {
+                    if (expanded)
+                        (void)Button("check", "Run Health Check");
+                    (void)Button("dismiss", "", {.icon = TestIcon});
+                    buttonMin = ImGui::GetItemRectMin();
+                    buttonMax = ImGui::GetItemRectMax();
+                });
+            });
+            panelMax = ImGui::GetItemRectMax();
+        };
+        for (int i = 0; i < 6; ++i) {
+            expanded = i >= 2;
+            host.Frame(banner);
+        }
+        Check(submissions == 6, "resizing a banner does not resubmit its actions");
+        Check(
+            std::abs(buttonMax.x - buttonMin.x - 28 * scale) <= 1 &&
+                std::abs(panelMax.x - buttonMax.x - 11 * scale) <= 1,
+            "a growing action row leaves the compact dismiss button fully visible"
+        );
+
+        host.Frame(body);
         const float height = panelMax.y - panelMin.y;
         host.io.DisplaySize.x = 204 * scale;
         for (int i = 0; i < 6; ++i)

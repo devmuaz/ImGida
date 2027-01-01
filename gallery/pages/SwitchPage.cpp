@@ -14,7 +14,7 @@ namespace Gallery {
             {"Invalid",
              "Use invalid to highlight a setting that needs attention. Accept the terms to clear the error.",
              Samples::SwitchInvalid, 384},
-            {"Size", "Use Size::ExtraSmall for the small switch. Size::Standard is the default.",
+            {"Size", "The switch follows the theme size. Use Size::ExtraSmall for the smallest track.",
              Samples::SwitchSize, 160},
         };
 
@@ -23,7 +23,8 @@ namespace Gallery {
             {"label", "std::string_view", "Required",
              "Clickable text. An empty label gives a standalone track."},
             {"on", "bool&", "Required", "Caller-owned setting. The thumb moves right when on."},
-            {"size", "Size", "Standard", "ExtraSmall, Compact, Standard, Large or Comfortable."},
+            {"size", "optional<Size>", "Theme::controlSize",
+             "ExtraSmall, Compact, Standard, Large or Comfortable."},
             {"disabled", "bool", "false", "Dim the control and prevent activation."},
             {"invalid", "bool", "false", "Mark the label and track unless disabled."},
             {"description", "std::string_view", "Empty", "SwitchField helper text wraps below the label."},

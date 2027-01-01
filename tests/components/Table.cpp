@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <string>
 #include <string_view>
 
 namespace ImGida::Tests {
@@ -78,6 +79,106 @@ namespace ImGida::Tests {
             clicks[0] == 1 && clicks[1] == 1 && calls[0] == frames && calls[1] == frames,
             "reordered table actions are submitted once per frame"
         );
+    }
+
+    void TreeTableInteractions(float scale) {
+        Host host;
+        host.io.DisplaySize = {540 * scale, 420 * scale};
+        ImGui::GetStyle().FontSizeBase = 14;
+        ImGui::GetStyle().FontScaleDpi = scale;
+        const auto& theme = scale == 1.5f ? DarkTheme() : LightTheme();
+        constexpr TableColumn columns[] = {{"Record", 200}, {"Share", 180, 1, TableAlign::Right}};
+        constexpr ImVec4 icon{.2f, .7f, .9f, 1}, track{.8f, .2f, .3f, 1};
+        int calls = 0, selected = -1, toggles = 0;
+        float width = 420;
+        ImVec2 origin{}, scroll{};
+        bool reset = false;
+        std::size_t count = 100000;
+        const auto provide = [&](std::size_t i, std::span<TableCell> cells) {
+            ++calls;
+            scroll = {ImGui::GetScrollX(), ImGui::GetScrollY()};
+            Check(
+                cells.size() == 2 && cells[0].text.empty() && !cells[1].fraction,
+                "tree providers receive fresh cells"
+            );
+            cells[0].text = "Title##" + std::to_string(i);
+            cells[1] = {.text = "50%", .fraction = .5f, .barColor = track};
+            return TreeTableRow{.id = cells[0].text,
+                                .depth = i == 0 ? 0 : 1,
+                                .expandable = i == 0,
+                                .expanded = toggles % 2 == 1,
+                                .selected = selected == static_cast<int>(i),
+                                .icon = TestIcon,
+                                .iconColor = icon,
+                                .tooltip = "Full name"};
+        };
+        const Content body = [&] {
+            ThemeScope scope(theme, scale);
+            origin = ImGui::GetCursorScreenPos();
+            calls = 0;
+            const auto result = TreeTable(
+                "tree", columns, count, provide, {.width = width, .height = 170, .resetScroll = reset}
+            );
+            const auto size = ImGui::GetItemRectSize();
+            Check(
+                std::abs(size.x - width * scale) < 1 && std::abs(size.y - 170 * scale) < 1,
+                "tree viewport stays the same size even with a short result set"
+            );
+            Check(calls < 12, "tree table visits only visible rows and navigation candidates");
+            if (result.activated)
+                selected = result.index;
+            if (result.toggled) {
+                Check(result.index == 0, "only branches toggle");
+                ++toggles;
+            }
+        };
+        host.Frame(body);
+        host.Frame(body);
+        Check(calls >= 3, "the visible tree rows were requested");
+        bool glyph = false, bar = false;
+        for (const auto* list : ImGui::GetDrawData()->CmdLists) {
+            for (const auto& v : list->VtxBuffer) {
+                glyph |= v.col == ImGui::GetColorU32(icon);
+                bar |= v.col == ImGui::GetColorU32(track);
+            }
+        }
+        Check(glyph && bar, "tree cells draw tinted glyphs and inline tracks");
+        const auto at = [&](float x, float y) {
+            return ImVec2{origin.x + x * scale, origin.y + y * scale};
+        };
+        host.Click(at(16, 57), body);
+        Check(toggles == 1 && selected == -1, "a disclosure click leaves selection alone");
+        host.Key(ImGuiKey_LeftArrow, body);
+        Check(toggles == 2 && selected == -1, "left collapses a focused branch");
+        host.Click(at(320, 94), body);
+        Check(toggles == 2 && selected == 1, "a second-column click activates the entire row");
+        host.Click(at(110, 57), body);
+        host.Click(at(110, 57), body);
+        Check(toggles == 3 && selected == 0, "double-clicking a branch selects and toggles it once");
+        host.io.AddMouseWheelEvent(0, -3);
+        host.Frame(body);
+        host.Frame(body);
+        Check(scroll.y > 0, "long trees scroll vertically");
+        host.Click(at(120, 20), body);
+        Check(selected == 0, "the frozen header cannot activate scrolled content");
+        reset = true;
+        count = 1;
+        host.Frame(body);
+        Check(scroll.y == 0 && calls == 1, "a filter reset returns to the first row immediately");
+        width = 140;
+        count = 2;
+        reset = false;
+        host.Frame(body);
+        host.Frame(body);
+        host.io.AddMouseWheelEvent(-12, 0);
+        host.Frame(body);
+        host.Frame(body);
+        Check(scroll.x > 200 * scale, "column minima allow scrolling past the tree column");
+        host.Click(at(70, 94), body);
+        Check(selected == 1, "the visible columns still activate a row with its label offscreen");
+        count = 0;
+        host.Frame(body);
+        Check(!calls, "an empty tree never reads a row");
     }
 
     void TableWrapping(float scale) {

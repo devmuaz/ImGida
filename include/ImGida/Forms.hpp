@@ -7,67 +7,136 @@
 #include <string>
 
 namespace ImGida {
+
+    /// Hint, actions and interaction settings for a single-line search editor.
     struct SearchFieldOptions {
+        /// Borrowed, null-terminated UTF-8 hint shown while the query is empty.
         const char* placeholder = "Search...";
+
+        /// Width in logical pixels, limited to the available row. Zero fills the row.
         float width = 0;
+
+        /// Disable editing, focus requests and the clear button.
         bool disabled = false;
+
+        /// Offer a clear button for a nonempty query when space permits. Clearing restores editor focus.
         bool clearable = true;
+
         /// Request keyboard focus on this frame, for instance after a keyboard shortcut.
         bool focusEditor = false;
-        /// Override the built-in magnifying glass.
+
+        /// Replace the leading magnifying glass. Narrow fields omit the glyph.
         Icon icon = nullptr;
+
+        /// Override the active theme and enclosing style scopes for this instance.
         Style style{};
+
         /// Show the validation border while the query is invalid.
         bool invalid = false;
+
         /// Called once when Enter submits this search, independently of query edits.
         Content onSubmit{};
     };
 
-    /// A UTF-8 input with a leading icon and optional clear button. Filtering stays in the host.
-    /// Returns true on an edit, including clearing a non-empty query.
+    /// Edit a search query. The host filters its own results.
+    ///
+    /// @param id Stable ID for the search field, unique in the current ImGui ID scope.
+    /// @param[in,out] query Caller-owned UTF-8 text. Preserve it across frames.
+    /// @param options Hint, clear button, focus request and optional submission callback.
+    /// @return True on an edit or clear. Pressing Enter alone returns false.
     [[nodiscard]] bool SearchField(
         std::string_view id,
         std::string& query,
         const SearchFieldOptions& options = {}
     );
 
+    /// Constraints and presentation for a numeric editor. Only edits are clamped. The editor is
+    /// disabled if the effective lower bound exceeds the upper bound.
     struct NumberInputOptions {
+        /// Inclusive lower bound. Omit to use the lowest finite value of the edited type.
         std::optional<double> min{};
+
+        /// Inclusive upper bound. Omit to use the highest finite value of the edited type.
         std::optional<double> max{};
-        /// Positive steps show repeatable minus/plus buttons when there is room.
+
+        /// Increment for the repeatable minus and plus buttons. A nonpositive step hides them.
+        /// Narrow fields omit the buttons. Typed values need not be multiples of the step.
         double step = 1;
+
+        /// Total width in logical pixels, including step buttons. Zero fills the available row.
         float width = 0;
+
+        /// Dim the control and prevent input and keyboard navigation.
         bool disabled = false;
+
+        /// Allow selection and copying while preventing changes from typing or stepping.
         bool readOnly = false;
+
+        /// Highlight the border of an enabled editor. The host validates the value.
         bool invalid = false;
+
+        /// Override the active theme and enclosing style scopes for this instance.
         Style style{};
     };
 
-    /// Edit a number using the native text editor. Clamp on edits only. An empty range
-    /// disables editing. A nonpositive step hides the buttons without restricting typed values.
+    /// Edit an integer. Fractional bounds round inward. A positive step rounds to the nearest
+    /// integer with a minimum of one.
+    ///
+    /// @param id Stable ID for the editor, unique in the current ImGui ID scope.
+    /// @param[in,out] value Caller-owned integer. Preserve it across frames.
+    /// @param options Inclusive bounds, step size, availability and appearance.
+    /// @return True only when the edited value differs from the original after clamping.
     [[nodiscard]] bool NumberInput(std::string_view id, int& value, const NumberInputOptions& options = {});
+
+    /// Edit a single-precision value. Nonfinite edits are ignored.
+    ///
+    /// @param id Stable ID for the editor, unique in the current ImGui ID scope.
+    /// @param[in,out] value Caller-owned number. Preserve it across frames.
+    /// @param options Inclusive bounds, step size, availability and appearance.
+    /// @return True only when the edited value differs from the original after clamping.
     [[nodiscard]] bool NumberInput(std::string_view id, float& value, const NumberInputOptions& options = {});
+
+    /// Edit a double-precision value. Nonfinite edits are ignored.
+    ///
+    /// @param id Stable ID for the editor, unique in the current ImGui ID scope.
+    /// @param[in,out] value Caller-owned number. Preserve it across frames.
+    /// @param options Inclusive bounds, step size, availability and appearance.
+    /// @return True only when the edited value differs from the original after clamping.
     [[nodiscard]] bool NumberInput(
         std::string_view id,
         double& value,
         const NumberInputOptions& options = {}
     );
 
+    /// Responsive layout for a label, optional description and trailing control.
     struct FormRowOptions {
+        /// Borrowed UTF-8 helper text that wraps below the title.
         std::string_view description{};
-        /// Width reserved for the trailing editor, in logical pixels. Zero always stacks.
+
+        /// Width reserved for the control in logical pixels. Zero stacks unless measureControl overrides it.
         float controlWidth = 160;
-        /// Stack the control below the text when its column would be narrower than this.
+
+        /// Minimum label column width in logical pixels before the control moves below the text.
         float minLabelWidth = 160;
+
+        /// Mute the text and disable all controls submitted by the callback.
         bool disabled = false;
+
+        /// Style the row. The gap sets the horizontal space between the label and the control.
         Style style{};
+
         /// Measure the preferred width in logical pixels under the row's font and style.
-        /// When supplied, this runs once before layout and takes precedence over controlWidth.
+        /// This runs once before layout and takes precedence over controlWidth. Return zero to stack.
         std::function<float()> measureControl{};
     };
 
-    /// Wrap the title and optional description beside one trailing control. The callback
-    /// runs once. Clicking the text focuses the next keyboard target inside the slot.
+    /// Wrap the text beside one trailing control or stack it above the control in narrow rows.
+    /// Clicking the text requests focus for the first keyboard target inside the slot.
+    ///
+    /// @param id Stable ID for the row, unique in the current ImGui ID scope.
+    /// @param title Visible UTF-8 label. Leave empty to omit it.
+    /// @param control Draw the control and handle changes. A supplied callback runs once per call.
+    /// @param options Description, layout, disabled state and optional control measurement.
     void FormRow(
         std::string_view id,
         std::string_view title,

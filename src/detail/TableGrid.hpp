@@ -23,7 +23,7 @@ namespace ImGida::Detail {
 
         float ColumnWidth(std::size_t index) const;
         bool NeedsHeight(float maxHeight) const;
-        bool Begin(Skin& skin, float height, float maxHeight = 0);
+        bool Begin(Skin& skin, float height, float maxHeight = 0, bool fillHeight = false);
 
       private:
         float Minimum(std::size_t index) const;
@@ -37,6 +37,16 @@ namespace ImGida::Detail {
         float m_Weights = 0;
         float m_Extra;
     };
+
+    // Draw inside an already submitted item. Returns whether the text was shortened.
+    bool DrawTableCellText(
+        std::string_view value,
+        TableAlign align,
+        bool medium,
+        Rect bounds,
+        const ThemeSelection& style,
+        std::optional<ImVec4> textColor
+    );
 
     void TableCellText(
         std::string_view value,

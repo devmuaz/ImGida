@@ -12,6 +12,93 @@
 
 namespace ImGida::Tests {
     namespace {
+        void Segments(Host& host, float scale) {
+            constexpr auto first = Color::FromRGB(0x0284C7);
+            constexpr auto second = Color::FromRGB(0x16A34A);
+            constexpr auto skipped = Color::FromRGB(0xF97316);
+            constexpr double largest = std::numeric_limits<double>::max();
+            constexpr double invalid = std::numeric_limits<double>::quiet_NaN();
+            constexpr ProgressSegment parts[]{{largest / 2, first},
+                                              {invalid, skipped},
+                                              {-1, skipped},
+                                              {0, skipped},
+                                              {std::numeric_limits<double>::infinity(), skipped},
+                                              {largest, second},
+                                              {1, skipped}};
+            const auto& theme = scale == 1.5f ? DarkTheme() : LightTheme();
+            const auto density = host.io.DisplayFramebufferScale;
+            host.io.DisplayFramebufferScale = {2, 2};
+            host.Frame([&] {
+                ThemeScope scope(theme, scale);
+                const auto& draw = *ImGui::GetWindowDrawList();
+                const float room = ImGui::GetContentRegionAvail().x;
+                SegmentedProgress(parts, {.width = 216, .height = 10});
+                const auto size = ImGui::GetItemRectSize();
+                Check(
+                    !ImGui::GetItemID() && size.x == 216 * scale && size.y == 10 * scale,
+                    "segmented progress occupies one scaled passive slot"
+                );
+                const float x = ImGui::GetItemRectMin().x;
+                const float split = x + 72 * scale;
+                bool left = false, right = false;
+                // Depending on the renderer, the first vertex may be on a transparent AA fringe.
+                for (const auto& cmd : draw.CmdBuffer) {
+                    const auto& clip = cmd.ClipRect;
+                    for (unsigned i = 0; i < cmd.ElemCount; ++i) {
+                        const auto color =
+                            draw.VtxBuffer[cmd.VtxOffset + draw.IdxBuffer[cmd.IdxOffset + i]].col;
+                        Check(
+                            color != ImGui::GetColorU32(skipped), "invalid and subpixel weights add no width"
+                        );
+                        if (color == ImGui::GetColorU32(first))
+                            left = clip.x == x && clip.z == split;
+                        if (color == ImGui::GetColorU32(second))
+                            right = clip.x == split && clip.z == x + size.x;
+                    }
+                }
+                Check(left && right, "large weights divide the full track with a shared boundary");
+
+                constexpr ProgressSegment cpu[]{{38, first}, {14, second}, {48, skipped}};
+                SegmentedProgress(cpu, {.width = 384});
+                const float y = ImGui::GetItemRectMin().y;
+                int edge = static_cast<int>(x * 2);
+                for (const auto& cmd : draw.CmdBuffer) {
+                    const auto& clip = cmd.ClipRect;
+                    if (!cmd.ElemCount || clip.y != y)
+                        continue;
+                    Check(clip.x * 2 == edge, "segment starts at the previous scissor edge on Retina");
+                    edge += static_cast<int>((clip.z - clip.x) * 2);
+                }
+                Check(
+                    edge == ImGui::GetItemRectMax().x * 2,
+                    "fractional weights leave no physical pixels uncovered"
+                );
+
+                const auto painted = [&](int start, Color color) {
+                    for (int i = start; i < draw.VtxBuffer.Size; ++i)
+                        if (draw.VtxBuffer[i].col == ImGui::GetColorU32(color))
+                            return true;
+                    return false;
+                };
+                int start = draw.VtxBuffer.Size;
+                SegmentedProgress({});
+                Check(
+                    ImGui::GetItemRectSize().x == room && ImGui::GetItemRectSize().y == 4 * scale &&
+                        painted(start, theme.neutral.resting.background),
+                    "empty segments show the default track"
+                );
+                start = draw.VtxBuffer.Size;
+                constexpr ProgressSegment empty[]{{0, first}, {invalid, second}, {-3, second}};
+                StyleScope style(Component::Progress, {.width = 600, .background = skipped});
+                SegmentedProgress(empty);
+                Check(
+                    ImGui::GetItemRectSize().x == room && painted(start, skipped),
+                    "a zero total honors progress styling and clamps width to the row"
+                );
+            });
+            host.io.DisplayFramebufferScale = density;
+        }
+
         void StepIndicator(Host& host, float scale) {
             constexpr std::string_view labels[]{"Source", "Packages", "Install"};
             static int checks;
@@ -172,6 +259,19 @@ namespace ImGida::Tests {
                 "caption and track share one layout item with independent spacing"
             );
 
+            {
+                StyleScope compact(Component::Progress, {.gap = 8});
+                Progress(.7f, "Checking");
+                Check(
+                    ImGui::GetItemRectSize().y == theme.metrics.standard.height * scale,
+                    "a compact caption and track fit a standard action row"
+                );
+                Progress("animated", .3f, "Checking");
+                Check(ImGui::GetItemRectSize().y == 32 * scale, "animated progress uses the same gap");
+                Progress(.7f);
+                Check(ImGui::GetItemRectSize().y == 4 * scale, "a bare track reserves no caption gap");
+            }
+
             const int first = draw.VtxBuffer.Size;
             Progress(1.5f, "A very long task name that must fit beside the percentage", 96);
             float end = 0, percent = room;
@@ -198,6 +298,7 @@ namespace ImGida::Tests {
                 );
             }
         });
+        Segments(host, scale);
         History(host, scale);
         StepIndicator(host, scale);
     }

@@ -4,7 +4,9 @@
 #include "support/Host.hpp"
 
 #include <ImGida/Button.hpp>
+#include <ImGida/ButtonGroup.hpp>
 #include <ImGida/Icon.hpp>
+#include <ImGida/Navigation.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -34,6 +36,38 @@ namespace ImGida::Tests {
         };
         host.Frame(sizes);
         host.Frame(sizes);
+
+        const ButtonOptions inherited{.icon = probe};
+        host.Frame([&] {
+            const float standard = ButtonWidth("Save", inherited);
+            auto compact = DarkTheme();
+            compact.controlSize = Size::Compact;
+            {
+                ThemeScope scope(compact, scale);
+                const float width = ButtonWidth("Save", inherited);
+                Check(
+                    width == ButtonWidth("Save", {.size = Size::Compact, .icon = probe}),
+                    "button measurements inherit the active preset"
+                );
+                (void)Button("save", "Save", inherited);
+                const auto bounds = ImGui::GetItemRectSize();
+                Check(
+                    std::abs(bounds.x - width * scale) < .01f && bounds.y == 28 * scale &&
+                        diameter == 14 * scale,
+                    "inherited label and icon match the measured compact button"
+                );
+                (void)Button("standard", "Save", {.size = Size::Standard});
+                Check(ImGui::GetItemRectSize().y == 32 * scale, "explicit standard size wins");
+                (void)NavigationItem("general", "General", true);
+                Check(ImGui::GetItemRectSize().y == 28 * scale, "navigation inherits button size");
+                (void)NavigationItem("custom", "Custom", false, {.size = Size::Large});
+                Check(ImGui::GetItemRectSize().y == 36 * scale, "navigation honors size overrides");
+                constexpr Option actions[] = {{.id = "one", .label = "One"}};
+                (void)ButtonGroup("group", actions, [] {});
+                Check(ImGui::GetItemRectSize().y == 28 * scale, "group and overflow share button size");
+            }
+            Check(ButtonWidth("Save", inherited) == standard, "button size respects theme scope");
+        });
 
         host.Frame([&] {
             ThemeScope theme(LightTheme(), scale);
@@ -120,6 +154,10 @@ namespace ImGida::Tests {
         host.Frame([&] {
             ThemeScope scope(theme, scale);
             const auto& vertices = ImGui::GetWindowDrawList()->VtxBuffer;
+#if IMGUI_VERSION_NUM >= 19300
+            // A baked corner texture hides the curve inside a square quad.
+            ImGui::GetWindowDrawList()->PushDrawFlag(ImDrawFlags_UseTexForRoundCorners, false);
+#endif
             // Compare the nearest fill point to the top left corner. This is independent of tessellation.
             const auto corner = [&](const char* id, std::variant<Radius, float> radius) {
                 const int start = vertices.Size;
@@ -151,6 +189,9 @@ namespace ImGida::Tests {
                     std::abs(corner("oversized", 100.f) - pill) < .01f,
                 "explicit radii clamp to square and pill limits"
             );
+#if IMGUI_VERSION_NUM >= 19300
+            ImGui::GetWindowDrawList()->PopDrawFlag();
+#endif
             (void)Button(
                 "round", "", {.variant = ButtonVariant::Outline, .radius = Radius::Full, .icon = TestIcon}
             );

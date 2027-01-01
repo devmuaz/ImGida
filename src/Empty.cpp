@@ -5,7 +5,7 @@
 #include <algorithm>
 
 namespace ImGida {
-    void EmptyMedia(Icon icon) {
+    void EmptyMedia(Icon icon, EmptyMediaVariant variant) {
         ComponentScope componentScope(Component::Empty);
         if (!icon)
             return;
@@ -15,10 +15,13 @@ namespace ImGida {
             return;
         auto& draw = *ImGui::GetWindowDrawList();
         const auto a = ImGui::GetItemRectMin();
+        const auto colors = variant == EmptyMediaVariant::Destructive
+                                ? Detail::VariantColors(t, ButtonVariant::Destructive).resting
+                                : ColorPair{t.neutral.resting.background, t.text};
         draw.AddRectFilled(
-            a, ImGui::GetItemRectMax(), ImGui::GetColorU32(t.neutral.resting.background), t.metrics.radius * s
+            a, ImGui::GetItemRectMax(), ImGui::GetColorU32(colors.background), t.metrics.radius * s
         );
-        icon(draw, {a.x + 16 * s, a.y + 16 * s}, 16 * s, ImGui::GetColorU32(t.text));
+        icon(draw, {a.x + 16 * s, a.y + 16 * s}, 16 * s, ImGui::GetColorU32(colors.foreground));
     }
 
     void Empty(

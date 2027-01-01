@@ -6,10 +6,20 @@
 
 namespace ImGida {
 
-    /// Draw a status icon of 16 logical pixels centered in a muted square twice that size.
+    /// Color treatment for the icon and its tile.
+    enum class EmptyMediaVariant {
+        /// Standard text color on a muted background.
+        Default,
+
+        /// Destructive color on a soft tint of the same color, for errors.
+        Destructive
+    };
+
+    /// Draw a status icon of 16 logical pixels centered in a rounded square twice that size.
     ///
     /// @param icon Glyph for the media slot. A null callback takes no space.
-    void EmptyMedia(Icon icon);
+    /// @param variant Theme colors for the glyph and tile.
+    void EmptyMedia(Icon icon, EmptyMediaVariant variant = EmptyMediaVariant::Default);
 
     /// Panel treatment and layout for an empty state.
     struct EmptyOptions {

@@ -48,10 +48,14 @@ namespace ImGida {
         const auto& style = scope.GetStyle();
         const auto& metrics = theme.metrics;
         const float scale = scope.Scale();
+        const auto size = options.size.value_or(theme.controlSize);
+        const auto& control = Detail::MetricsFor(metrics, size);
+        const Detail::FontScope face(nullptr, style.fontSize ? 0.f : Detail::ButtonFontSize(size));
         Detail::Skin skin(id);
         // The row supplies its own rounded focus stroke.
         skin.Color(ImGuiCol_NavCursor, {});
-        const float height = Detail::ControlHeight(metrics.standard, scale);
+        const float height = Detail::ControlHeight(control, scale);
+        const float radius = style.radius.value_or(Detail::ButtonRadius(size, metrics.radius)) * scale;
         const auto state = Behavior::Button(
             "##item", {.width = style.width.value_or(0),
                        .height = height / scale,
@@ -68,7 +72,7 @@ namespace ImGida {
         if (options.render) {
             draw.Clip(rect, [&] { options.render({state, draw, label, scale, Component::NavigationItem}); });
             if (state.focused && Detail::KeyboardFocusVisible())
-                Detail::FocusBorder(rect.min, rect.max, metrics.radius * scale, theme.focus, scale);
+                Detail::FocusBorder(rect.min, rect.max, radius, theme.focus, scale);
             return state.activated;
         }
         // Resolve the target before animating so custom state colors keep the same motion.
@@ -86,16 +90,16 @@ namespace ImGida {
         const auto ink = ImGui::GetColorU32(colors.foreground.value_or(text));
         const auto glyph =
             options.iconColor && !state.disabled ? ImGui::GetColorU32(*options.iconColor) : ink;
-        const float radius = metrics.radius * scale;
         draw.RoundedRect(rect, fill, radius);
         if (colors.border && metrics.borderWidth > 0)
             draw.Outline(rect, *colors.border, radius, metrics.borderWidth * scale);
         if (state.focused && Detail::KeyboardFocusVisible())
             Detail::FocusBorder(rect.min, rect.max, radius, theme.focus, scale);
 
-        const float icon = std::min(metrics.iconSize * scale, rect.Height());
-        const float inset =
-            std::min(metrics.standard.paddingX * scale, std::max(0.f, (rect.Width() - icon) / 2));
+        const float iconSize =
+            style.iconSize.value_or(Detail::ButtonIconSize(size, false) * metrics.iconSize / 16);
+        const float icon = std::min(iconSize * scale, rect.Height());
+        const float inset = std::min(control.paddingX * scale, std::max(0.f, (rect.Width() - icon) / 2));
         float left = rect.min.x + inset, right = rect.max.x - inset;
         const float center = rect.Center().y;
         draw.Native().PushClipRect(rect.min, rect.max, true);

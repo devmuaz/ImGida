@@ -153,7 +153,7 @@ namespace ImGida::Detail {
     }
 
     float PickerInsets(const Theme& theme) {
-        return 2 * theme.metrics.standard.paddingX + theme.metrics.iconSize + 2;
+        return 2 * theme.ControlDimensions().paddingX + theme.metrics.iconSize + 2;
     }
 
     bool PickerTrigger(
@@ -205,7 +205,7 @@ namespace ImGida::Detail {
             JoinedFrame(pos, ImGui::GetItemRectMax(), t.metrics.radius * s, corners, fill, border, s);
         }
         Label label(value);
-        const float inset = t.metrics.standard.paddingX;
+        const float inset = t.ControlDimensions().paddingX;
         const float icon = t.metrics.iconSize;
         const auto ink = ImGui::GetColorU32(t.mutedText);
         const float room = w - PickerInsets(t) * s;

@@ -2,6 +2,7 @@
 #include "MenuSurface.hpp"
 #include "Icons.hpp"
 #include <algorithm>
+#include <cfloat>
 #include <cstdio>
 
 namespace ImGida::Detail {
@@ -124,15 +125,24 @@ namespace ImGida::Detail {
         void ScrollableBody(const Content& body, const DialogOptions& options, float scale) {
             // Reserve two viewport margins and the panel's bottom padding. Until the
             // footer has been measured, allow for a divider, padding and one button row.
-            const float footer =
-                options.footer
-                    ? ImGui::GetStateStorage()->GetFloat(ImGui::GetID("##footer-height"), 65.f) * scale
-                    : 0;
+            const float buttonHeight = CurrentTheme().ControlDimensions().height;
+            const float footer = options.footer ? ImGui::GetStateStorage()->GetFloat(
+                                                      ImGui::GetID("##footer-height"), 33.f + buttonHeight
+                                                  ) * scale
+                                                : 0;
             const float limit = options.height > 0 ? ImGui::GetWindowHeight()
                                                    : ImGui::GetMainViewport()->WorkSize.y - 32 * scale;
             const float room = limit - ImGui::GetStyle().WindowPadding.y - ImGui::GetCursorPosY() - footer;
-            const float height =
-                std::max(1.f, options.height > 0 ? room : std::min(options.scrollHeight * scale, room));
+            float height = std::max(1.f, room);
+            ImGuiChildFlags childFlags = ImGuiChildFlags_None;
+            if (options.height <= 0 && options.scrollHeight > 0) {
+                height = std::clamp(options.scrollHeight * scale, 1.f, height);
+            } else if (options.height <= 0) {
+                const float cap = std::clamp(options.maxBodyHeight * scale, 1.f, height);
+                ImGui::SetNextWindowSizeConstraints({0, 1}, {FLT_MAX, cap});
+                childFlags = ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysAutoResize;
+                height = 0;
+            }
             const bool appearing = ImGui::IsWindowAppearing();
             if (appearing || options.resetScroll)
                 ImGui::SetNextWindowScroll({0, 0});
@@ -141,9 +151,11 @@ namespace ImGida::Detail {
                 ImGui::SetNextWindowFocus();
             }
             ImGuiWindowFlags flags = ImGuiWindowFlags_NoBackground;
-            if (!options.showBodyScrollbar)
+            if (options.horizontalBodyScroll)
+                flags |= ImGuiWindowFlags_HorizontalScrollbar;
+            else if (!options.showBodyScrollbar)
                 flags |= ImGuiWindowFlags_NoScrollbar;
-            if (ImGui::BeginChild("##body", {0, height}, ImGuiChildFlags_None, flags)) {
+            if (ImGui::BeginChild("##body", {0, height}, childFlags, flags)) {
                 if (appearing)
                     ImGui::SetKeyboardFocusHere();
                 body();
@@ -183,8 +195,11 @@ namespace ImGida::Detail {
         skin.Var(ImGuiStyleVar_ItemSpacing, {8 * s, 16 * s});
         char name[40];
         std::snprintf(name, sizeof(name), "###ImGidaModal%08X", ImGui::GetID("modal"));
-        bool shown = ImGui::IsPopupOpen(name);
-        if (!open && !shown)
+        const bool shown = ImGui::IsPopupOpen(name);
+        const bool disabled = InDisabledGroup();
+        // A disabled dialog may have been displaced by a sibling confirmation.
+        // Keep its request pending instead of taking the popup slot back every frame.
+        if (!shown && (!open || disabled))
             return;
         if (open && !shown)
             ImGui::OpenPopup(name);
@@ -203,11 +218,15 @@ namespace ImGida::Detail {
             ImGui::SetNextWindowContentSize({std::max(1.f, innerWidth), 0});
         }
         ImGui::SetNextWindowSizeConstraints({1, 1}, {vp->WorkSize.x, vp->WorkSize.y});
-        if (!ImGui::BeginPopupModal(
-                name, nullptr,
-                ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove |
-                    ImGuiWindowFlags_NoSavedSettings
-            ))
+        const bool scrolling =
+            body && (options.scrollHeight > 0 || options.height > 0 || options.maxBodyHeight > 0);
+        ImGuiWindowFlags flags = ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoTitleBar |
+                                 ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings;
+        // The body owns scrolling. Don't let its previous height add a second scrollbar
+        // to the entire panel while the viewport or the body shrinks.
+        if (scrolling)
+            flags |= ImGuiWindowFlags_NoScrollbar;
+        if (!ImGui::BeginPopupModal(name, nullptr, flags))
             return;
         if (open) {
             if (command) {
@@ -233,7 +252,7 @@ namespace ImGida::Detail {
                 auto compact = t;
                 compact.metrics.fieldLabelPaddingY = 0;
                 ThemeScope scope(compact, s);
-                if (body && (options.scrollHeight > 0 || options.height > 0)) {
+                if (scrolling) {
                     ScrollableBody(body, options, s);
                 } else {
                     if (!alert && ImGui::IsWindowAppearing())
@@ -255,7 +274,7 @@ namespace ImGida::Detail {
             bool nested = ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId);
             bool childHadFocus = ImGui::GetStateStorage()->GetBool(childKey);
             ImGui::GetStateStorage()->SetBool(childKey, nested);
-            const bool top = ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows);
+            const bool top = !disabled && ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows);
             if (dismissOnEscape && top && !nested && !childHadFocus &&
                 ImGui::IsKeyPressed(ImGuiKey_Escape, false))
                 open = false;
@@ -295,26 +314,9 @@ namespace ImGida::Detail {
             draw->PopClipRect();
         }
         ImGui::SetCursorScreenPos({pos.x + offset, pos.y + divider + 16 * s});
-        // A right-aligned callback must still have the whole row to measure against.
-        // Otherwise a longer label is clipped to the previous width on every frame.
         const bool measure = align == DialogFooterAlign::End && actionWidth <= 0;
-        ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2{});
-        const bool table = measure && ImGui::BeginTable(
-                                          "##footer", 1,
-                                          ImGuiTableFlags_NoPadOuterX | ImGuiTableFlags_NoSavedSettings |
-                                              ImGuiTableFlags_SizingStretchSame,
-                                          {std::max(1.f, room), 0}
-                                      );
-        if (table)
-            ImGui::TableNextColumn();
-        ImGui::PopStyleVar();
-        ImGui::BeginGroup();
-        if (actions)
-            actions();
-        ImGui::EndGroup();
+        const float width = ActionGroup("##footer", actions, measure ? room : 0);
         if (actionWidth <= 0)
-            store->SetFloat(key, ImGui::GetItemRectSize().x);
-        if (table)
-            ImGui::EndTable();
+            store->SetFloat(key, width);
     }
 } // namespace ImGida::Detail

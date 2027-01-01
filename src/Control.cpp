@@ -9,6 +9,12 @@
 #error ImGida requires Dear ImGui 1.92.7 or newer.
 #endif
 
+namespace ImGida {
+    const ControlMetrics& Theme::ControlDimensions() const {
+        return Detail::MetricsFor(metrics, controlSize);
+    }
+} // namespace ImGida
+
 namespace ImGida::Detail {
     namespace {
 

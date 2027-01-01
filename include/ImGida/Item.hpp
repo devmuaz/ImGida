@@ -45,7 +45,8 @@ namespace ImGida {
         /// Width in logical pixels. Zero fills the available row.
         float width = 0;
 
-        /// Optional borrowed texture drawn as a square above the row, spanning the content width.
+        /// Optional square image spanning the content width above the row. Keep the texture alive
+        /// until the renderer has drawn the frame.
         ImTextureRef header{};
 
         /// Muted inline text following a single-line title when space permits.
@@ -90,6 +91,8 @@ namespace ImGida {
     /// and call Next once for each row that passes the filter.
     class ItemList {
       public:
+        /// Apply a shared item style until this object leaves scope. An optional divider color
+        /// supplies the default for rows that do not specify one.
         explicit ItemList(const Style& style = {}, std::optional<Color> dividerColor = {})
             : m_Style(Component::Item, style), m_DividerColor(dividerColor) {
         }
@@ -103,6 +106,7 @@ namespace ImGida {
             return row;
         }
 
+        /// Return true until the first call to Next, including when a filter removes every row.
         [[nodiscard]] bool Empty() const noexcept {
             return m_Empty;
         }
@@ -163,7 +167,7 @@ namespace ImGida {
 
     /// Draw a rounded square thumbnail in the media slot.
     ///
-    /// @param image Borrowed texture for the thumbnail.
+    /// @param image Borrowed thumbnail texture. Keep it alive until the renderer has drawn the frame.
     /// @param side Square side in logical pixels, limited by the available width.
     void ItemImage(ImTextureRef image, float side = 40);
 

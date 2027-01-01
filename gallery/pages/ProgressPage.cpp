@@ -8,7 +8,9 @@ namespace Gallery {
              Samples::ProgressLabel, 384},
             {"Controlled", "Drag the slider or use the arrow keys to change the progress.",
              Samples::ProgressControlled, 384},
-            {"History", "Hover over the history to inspect a sample. A property shows the latest value.",
+            {"History",
+             "The bar splits CPU time into user, system and idle time. Hover over the chart to inspect a "
+             "sample.",
              Samples::ProgressHistory, 384},
         };
 
@@ -18,6 +20,10 @@ namespace Gallery {
             {"width", "float", "0", "Width in logical pixels. Zero fills the available space."},
             {"id", "std::string_view", "Optional",
              "Use the ID overload for smooth changes. Keep the ID stable across frames."},
+            {"segments", "span<const ProgressSegment>", "Required for SegmentedProgress",
+             "Give each segment a positive weight and a color. Only finite weights contribute."},
+            {"style", "Style", "{}",
+             "Set the segmented track's width, height, corner radius or empty background."},
             {"labels", "span<const string_view>", "Required for Steps",
              "Ordered stage names. They appear in tooltips when the row is narrow."},
             {"current", "int", "Required for Steps",
@@ -41,11 +47,15 @@ namespace Gallery {
             "    void Progress(float value, std::string_view label = {}, float width = 0.0f);\n"
             "    void Progress(std::string_view id, float value, std::string_view label = {}, float width = "
             "0.0f);\n"
+            "    struct ProgressSegment { double value; Color color; };\n"
+            "    void SegmentedProgress(std::span<const ProgressSegment> segments, const Style& style = "
+            "{});\n"
             "    void Steps(std::string_view id, std::span<const std::string_view> labels, int current, "
             "const StepsOptions& options = {});\n"
             "    void Sparkline(std::span<const float> samples, const SparklineOptions& options = {});\n"
             "}",
-            "Pass the current fraction each frame. The bar displays the value without taking keyboard focus.",
+            "Pass a fraction to Progress or a set of weights to SegmentedProgress. The segments divide "
+            "the track proportionally. An empty total shows a neutral track.",
             parameters,
             288};
         page.Draw(theme, codeFont, scale);

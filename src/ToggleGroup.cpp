@@ -16,7 +16,7 @@ namespace ImGida {
                 options.variant == ToggleVariant::Outline ? ButtonVariant::Outline : ButtonVariant::Ghost;
             return Detail::Strip(
                 id, choices, selected, orientation, Detail::StripKind::Toggle, variant, pressed,
-                {.size = options.size, .toggles = &options}
+                {.size = options.size.value_or(CurrentTheme().controlSize), .toggles = &options}
             );
         }
     } // namespace

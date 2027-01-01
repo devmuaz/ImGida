@@ -175,15 +175,18 @@ namespace ImGida::Detail {
         const ToggleOptions& options
     ) {
         const auto [theme, scale] = ThemeSelection::Current();
-        const auto& metrics = MetricsFor(theme.metrics, options.size);
+        const auto size = options.size.value_or(theme.controlSize);
+        const auto& metrics = MetricsFor(theme.metrics, size);
         const bool isSwitch = kind == ToggleKind::Switch;
-        const FontScope face(label.empty() ? nullptr : theme.mediumFont);
+        const FontScope face(
+            label.empty() ? nullptr : theme.mediumFont, CurrentStyle().fontSize ? 0.f : ButtonFontSize(size)
+        );
         const Label text{label};
         float height = ControlHeight(metrics, scale);
         const float standard = theme.metrics.standard.height;
         const float glyphScale = scale * (standard > 0 ? metrics.height / standard : 1.f);
         const float side = theme.metrics.checkboxSize * glyphScale;
-        const Track glyph = isSwitch ? TrackFor(theme.metrics, options.size, scale) : Track{side, side, 0};
+        const Track glyph = isSwitch ? TrackFor(theme.metrics, size, scale) : Track{side, side, 0};
         const float gap =
             text.Empty() ? 0.f : (isSwitch ? theme.metrics.switchGap : theme.metrics.checkboxGap) * scale;
         const float natural = std::ceil(glyph.width + gap + text.Width());
@@ -266,8 +269,8 @@ namespace ImGida::Detail {
         const float requested = CurrentStyle().width.value_or(options.width);
         const float width = requested > 0 ? std::clamp(requested * scale, 1.f, available) : available;
         const float padding = options.card ? std::min(11 * scale, width / 4) : 0;
-        auto track =
-            radio ? Track{16 * scale, 16 * scale, 0} : TrackFor(theme.metrics, options.control.size, scale);
+        const auto size = options.control.size.value_or(theme.controlSize);
+        auto track = radio ? Track{16 * scale, 16 * scale, 0} : TrackFor(theme.metrics, size, scale);
         if (track.width > width - 2 * padding) {
             const float fit = (width - 2 * padding) / track.width;
             track = {track.width * fit, track.height * fit, track.inset * fit};
@@ -292,7 +295,8 @@ namespace ImGida::Detail {
                                ? TextBlock(options.description, helperWidth, line, true).y
                                : 0;
         const float natural = 2 * padding + offset + body;
-        const float height = std::max(natural, CurrentStyle().height.value_or(0) * scale);
+        const float minimum = options.fullRow && !radio ? MetricsFor(theme.metrics, size).height : 0.f;
+        const float height = std::max(natural, CurrentStyle().height.value_or(minimum) * scale);
         const float rounding = theme.metrics.radius * scale;
         const ControlScope scope{id, rounding, {}, options.control.disabled, 0.5f};
 

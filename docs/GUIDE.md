@@ -52,6 +52,8 @@ Use `Skeleton` to reserve space during loading. Use `Toast` to show a temporary 
 
 ## Use Button
 
+Set `theme.controlSize = ImGida::Size::Compact` before creating a `ThemeScope` to use compact buttons, navigation items, tabs, choice controls and single-line fields throughout the scope. The default is `Size::Standard`. On controls that offer `.size`, set it explicitly to override the theme. Use `theme.ControlDimensions()` to read the default logical height and padding when reserving slots.
+
 Use `ButtonWidth(label, options)` to measure the preferred width in logical pixels before allocating a slot. It includes the icon, padding and keycaps, and honors an explicit width.
 
 ```cpp
@@ -591,7 +593,9 @@ bool StorageEmpty() {
 }
 ```
 
-The panel fills the available width and grows to fit the content. Set `EmptyOptions::minHeight` to reserve vertical space and `background` for an RGBA fill. The [six Empty previews](COMPONENTS.md#empty) include a search field and a separate support link.
+For an error, call `EmptyMedia(Lucide::ImGui::CircleAlert, EmptyMediaVariant::Destructive)` in the media callback. The icon and tinted tile use the theme’s destructive colors. The heading, description and optional actions keep their usual appearance.
+
+The panel fills the available width and grows to fit the content. Set `EmptyOptions::minHeight` to reserve vertical space and `background` for an RGBA fill. The [seven Empty previews](COMPONENTS.md#empty) include a retry action, a search field and a separate support link.
 
 ## Use Item
 
@@ -674,6 +678,20 @@ void UploadStatus(float fraction) {
 
 Omit the width to fill the available space. The [Controlled example](../gallery/examples/progress/ProgressControlled.cpp) updates the bar from a slider in the same frame. See [all four Progress examples](COMPONENTS.md#progress).
 
+Use `SegmentedProgress` for parts of a total. Supply raw counts or fractions in display order. Nonpositive and nonfinite weights are ignored. If no positive weights remain, the track uses the neutral background.
+
+```cpp
+#include <ImGida/Progress.hpp>
+
+void DiskUsage(double applications, double documents) {
+    const ImGida::ProgressSegment parts[]{
+        {applications, ImGida::Color::FromRGB(0x2980B9)},
+        {documents, ImGida::Color::FromRGB(0x27AE60)},
+    };
+    ImGida::SegmentedProgress(parts, {.height = 10});
+}
+```
+
 Use [`Steps`](../include/ImGida/Steps.hpp) when a process has named stages. Pass the zero-based current stage, or the number of stages when all are complete. The host controls navigation. Supply `.completedIcon` to replace the check mark. In narrow rows, hover over a marker to read its label.
 
 ```cpp
@@ -714,6 +732,12 @@ Set `TableColumn::textColor` to an RGBA `ImVec4` to override the theme text colo
 Headers have no fill by default. Pass `.shadedHeader = true` in `TableOptions` to use the theme’s neutral colors for the header.
 
 Use a stable ID per row. A row’s optional `action` callback replaces the last cell with a 32 px control. Set `maxHeight` to scroll longer lists under a fixed header. Keep cell text alive through the call and apply changes afterward, as in the [Actions example](../gallery/examples/table/TableActions.cpp).
+
+### Large lists and trees
+
+Use [`TreeTable`](../gallery/examples/table/TableTree.cpp) for fixed-height rows under a pinned header. Keep the hierarchy, expansion and selection in your application. Pass the number of rows after filtering and expanding branches. The provider receives a visible index and one empty `TableCell` per column. It only runs for rows needed for display or keyboard navigation, so you can format sizes and other values on demand.
+
+Give each `TreeTableRow` a stable ID. Set `depth`, `expandable` and `expanded` for branches. The first column can include an icon and a tooltip. Set a cell’s `fraction` to show a bar alongside the text. Apply the returned event after the call. A chevron toggles a branch, a row click selects it, and a double-click does both. Left and Right collapse and expand the focused branch. Use `resetScroll` for one frame after filtering.
 
 ## Use Data Table
 
@@ -905,6 +929,8 @@ The default body sizes to its content. A positive `scrollHeight` sets the height
 To fit an entire preferences panel, set `height` instead of `scrollHeight`. The dialog limits its size and header drag to the viewport work area. Set `movable = true` to enable dragging. Reopening centers the dialog. Use `bodyPadding = {0, 0}` and `showHeaderSeparator = true` to place a splitter directly below the header.
 
 Set `showBodyScrollbar = true` to show a scrollbar when a form overflows. Pass `resetScroll = true` for one frame to reveal a message above the form.
+
+For variable-length content such as [Markdown release notes](DEPENDENCIES.md#optional-markdown), set `maxBodyHeight` to let the body grow until it reaches that height or the viewport limit. The footer remains visible. Explicit `height` or `scrollHeight` values take precedence. Enable `horizontalBodyScroll` for wide tables or code in a scrolling body. Both axes then show a scrollbar when needed.
 
 Set `dismissOnBackdrop = false` to keep a dialog open after an outside click. A nested Select can still dismiss its list. Escape dismisses the topmost popup first. During an operation that must finish before dismissal, set `dismissOnEscape` and `showCloseButton` to false as well. Use `Disabled(controls, busy)` around the form to keep its layout while blocking interaction.
 

@@ -3,6 +3,7 @@
 #include "detail/Primitives.hpp"
 
 #include <algorithm>
+#include <cfloat>
 
 namespace ImGida {
     namespace {
@@ -18,6 +19,25 @@ namespace ImGida {
 
             ~Group() {
                 ImGui::EndGroup();
+            }
+        };
+
+        struct DisabledGroup {
+            inline static thread_local const DisabledGroup* current = nullptr;
+            const DisabledGroup* previous = current;
+            ImGuiContext* context = ImGui::GetCurrentContext();
+
+            DisabledGroup() {
+                current = this;
+                ImGui::BeginDisabled();
+            }
+
+            DisabledGroup(const DisabledGroup&) = delete;
+            DisabledGroup& operator=(const DisabledGroup&) = delete;
+
+            ~DisabledGroup() {
+                ImGui::EndDisabled();
+                current = previous;
             }
         };
 
@@ -160,11 +180,19 @@ namespace ImGida {
             ImGuiChildFlags flags = ImGuiChildFlags_AlwaysUseWindowPadding;
             if (edge > 0)
                 flags |= ImGuiChildFlags_Borders;
-            if (height <= 0 && kind != Component::ScrollArea)
+            const bool autoHeight = height <= 0 && kind != Component::ScrollArea;
+            if (autoHeight)
                 flags |= ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysAutoResize |
                          ImGuiChildFlags_NavFlattened;
             const auto scroll = options.horizontalScroll ? ImGuiWindowFlags_HorizontalScrollbar : 0;
             ImVec2 size{skin.Width(width), std::max(0.f, height) * scale};
+            const float minimum = std::max(1.f, options.minHeight * scale);
+            bool measuring = false;
+            if (autoHeight && (options.centered || options.minHeight > 0)) {
+                auto* measured = ImGui::GetStateStorage()->GetBoolRef(ImGui::GetID("##measured"));
+                measuring = !*measured;
+                *measured = true;
+            }
             if (options.centered) {
                 const auto origin = ImGui::GetCursorScreenPos();
                 const auto room = ImGui::GetContentRegionAvail();
@@ -175,18 +203,21 @@ namespace ImGida {
                 // Dear ImGui defers pivots while measuring a new auto-fit child. Give that
                 // hidden pass a centered viewport so its provisional bounds cannot scroll
                 // the parent. From the first visible frame the native pivot tracks content.
-                auto* measured = ImGui::GetStateStorage()->GetBoolRef(ImGui::GetID("##measured"));
-                const bool autoHeight = flags & ImGuiChildFlags_AutoResizeY;
-                const bool measuring = autoHeight && !*measured;
-                *measured = true;
                 if (autoHeight)
-                    ImGui::SetNextWindowSizeConstraints({size.x, measuring ? limit : 1.f}, {size.x, limit});
+                    ImGui::SetNextWindowSizeConstraints(
+                        {size.x, measuring ? limit : std::min(minimum, limit)}, {size.x, limit}
+                    );
                 else
                     size.y = size.y > 0 ? std::min(size.y, limit) : limit;
                 if (measuring)
                     ImGui::SetNextWindowPos({center.x - size.x / 2, center.y - limit / 2});
                 else
                     ImGui::SetNextWindowPos(center, ImGuiCond_Always, {0.5f, 0.5f});
+            } else if (autoHeight && options.minHeight > 0) {
+                // Give a new child a visible first frame before its content size is available.
+                if (measuring)
+                    size.y = minimum;
+                ImGui::SetNextWindowSizeConstraints({0, minimum}, {FLT_MAX, FLT_MAX});
             }
             if (options.resetScroll)
                 ImGui::SetNextWindowScroll({0, 0});
@@ -227,11 +258,20 @@ namespace ImGida {
         Flow::active = flow;
     }
 
+    bool Detail::InDisabledGroup() {
+        for (auto* group = DisabledGroup::current; group; group = group->previous)
+            if (group->context == ImGui::GetCurrentContext())
+                return true;
+        return false;
+    }
+
     void Disabled(const Content& content, bool disabled) {
-        ImGui::BeginDisabled(disabled);
-        if (content)
-            content();
-        ImGui::EndDisabled();
+        if (!content)
+            return;
+        if (!disabled)
+            return content();
+        const DisabledGroup group;
+        content();
     }
 
     float AvailableWidth() {

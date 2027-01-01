@@ -10,16 +10,26 @@ namespace ImGida::Tests {
         host.Frame([&] {
             ThemeScope scope(theme, scale);
             const auto& vertices = ImGui::GetWindowDrawList()->VtxBuffer;
+            int first = vertices.Size;
             auto check = [&](float width, float height) {
                 const auto size = ImGui::GetItemRectSize();
                 Check(size.x == width && size.y == height, "separator uses the expected layout bounds");
                 Check(
                     ImGui::GetItemID() == 0 && !ImGui::IsItemFocused(), "separator has no navigation target"
                 );
-                Check(
-                    !vertices.empty() && vertices.back().col == ImGui::GetColorU32(theme.border),
-                    "separator uses the active border color"
-                );
+                // Fractional edges can add transparent anti-aliasing vertices after the fill.
+                bool painted = false;
+                for (; first < vertices.Size; ++first) {
+                    const auto color = vertices[first].col;
+                    if (color & IM_COL32_A_MASK) {
+                        Check(
+                            color == ImGui::GetColorU32(theme.border),
+                            "separator uses the active border color"
+                        );
+                        painted = true;
+                    }
+                }
+                Check(painted, "separator paints the rule");
             };
             ImGui::Indent(16 * scale);
             const float available = ImGui::GetContentRegionAvail().x;

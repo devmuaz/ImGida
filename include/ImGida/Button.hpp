@@ -5,6 +5,7 @@
 #include <ImGida/Control.hpp>
 #include <ImGida/Icon.hpp>
 
+#include <optional>
 #include <span>
 #include <string_view>
 #include <variant>
@@ -76,8 +77,8 @@ namespace ImGida {
 
     /// Presentation and interaction settings for a single button.
     struct ButtonOptions {
-        /// Choose a height preset and the corresponding padding, font and icon sizes.
-        Size size = Size::Standard;
+        /// Override Theme::controlSize for the height, padding, font and icon sizes.
+        std::optional<Size> size{};
 
         /// Choose the palette, border and hover treatment.
         ButtonVariant variant = ButtonVariant::Primary;
@@ -109,6 +110,7 @@ namespace ImGida {
         Renderer content{};
 
         /// Replace the visual presentation while retaining input, focus and ID handling.
+        /// When supplied, this takes precedence over content.
         Renderer render{};
 
         /// Override the active theme and enclosing style scopes for this instance.

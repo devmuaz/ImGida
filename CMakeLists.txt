@@ -116,6 +116,7 @@ target_sources(ImGida PUBLIC FILE_SET HEADERS BASE_DIRS include "${ImGida_genera
     ${ImGida_headers}
     include/ImGida/Types.hpp
     include/ImGida/Composition.hpp
+    include/ImGida/integrations/RichMarkdown.hpp
     include/ImGida/ImGida.hpp)
 target_link_libraries(ImGida PUBLIC "$<BUILD_INTERFACE:${IMGIDA_IMGUI_TARGET}>")
 

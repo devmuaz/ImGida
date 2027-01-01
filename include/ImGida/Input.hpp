@@ -34,7 +34,7 @@ namespace ImGida {
         /// Called when Enter submits a focused single-line editor. Submission alone is not an edit.
         std::function<void()> onSubmit{};
 
-        /// Accept a Unicode code point from typing or pasting. Existing text is left untouched.
+        /// Return true to accept a typed or pasted Unicode code point. Existing text is left untouched.
         std::function<bool(char32_t)> filter{};
     };
 

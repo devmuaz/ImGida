@@ -24,11 +24,10 @@ namespace ImGida {
         bool showCloseButton = true;
 
         /// A positive height in logical pixels gives the body a scroll region limited by the available space.
-        /// Zero fits the body to its content.
+        /// Zero fits the body to its content, subject to maxBodyHeight.
         float scrollHeight = 0;
 
-        /// Draw actions pinned below the body, outside its scroll region. Use ImGui::SameLine() between
-        /// adjacent buttons.
+        /// Draw actions pinned below the body, outside its scroll region. Use Row to group buttons.
         Content footer{};
 
         /// Align the pinned actions within the footer.
@@ -56,11 +55,21 @@ namespace ImGida {
         /// Allow Escape to dismiss this dialog independently of its close button and backdrop.
         bool dismissOnEscape = true;
 
-        /// Show a vertical scrollbar when the body overflows its available height.
+        /// Show a vertical scrollbar when the scrolling body overflows. Hiding the bar still allows
+        /// scrolling with the mouse wheel.
         bool showBodyScrollbar = false;
 
-        /// Return the scrolling body to the top this frame, for example to reveal validation feedback.
+        /// Reset both scroll axes this frame, for example to reveal validation feedback. The scroll
+        /// position also resets when the dialog opens.
         bool resetScroll = false;
+
+        /// Fit the body to its content up to this many logical pixels or the available viewport height,
+        /// whichever is smaller. Zero disables the cap. Explicit height and scrollHeight take priority.
+        float maxBodyHeight = 0;
+
+        /// Allow wide content to scroll horizontally in a scrolling body. Both scrollbars are shown
+        /// as needed, independently of showBodyScrollbar.
+        bool horizontalBodyScroll = false;
     };
 
     /// Submit this modal every frame. Opening requests focus for the first focusable control in the body.
@@ -81,8 +90,9 @@ namespace ImGida {
         float width = 384.0f
     );
 
-    /// Submit a modal with optional scrolling and a pinned footer every frame. Escape dismisses
-    /// the topmost dialog even when the corner button is hidden.
+    /// Submit a modal with optional scrolling and a pinned footer every frame. By default, Escape
+    /// dismisses the topmost dialog even when the corner button is hidden. Set dismissOnEscape to
+    /// false to suppress this. A disabled dialog defers opening until enabled.
     ///
     /// @param id Stable ID for the dialog, unique in the current ImGui ID scope.
     /// @param title Wrapping heading at the top of the dialog.

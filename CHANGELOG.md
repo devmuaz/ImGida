@@ -2,6 +2,28 @@
 
 ## [Unreleased]
 
+## [v0.4.0](https://github.com/devmuaz/ImGida/releases/tag/v0.4.0) — 2027-01-02
+
+### Added
+
+- `Theme::controlSize` sets a shared size for buttons, navigation, tabs, choice controls and single-line fields. Button, button group, toggle and toggle group sizes are now optional. Explicit sizes still take precedence.
+- `EmptyMediaVariant::Destructive` gives error states a theme-colored icon and softly tinted tile.
+- `TreeTable` displays hierarchical or flat data with a pinned header, virtualized rows, keyboard and pointer controls, icons, tooltips and inline fraction bars.
+- `SegmentedProgress` draws proportional color segments from counts or fractions.
+- `DialogOptions::maxBodyHeight` lets a dialog fit short content and scroll longer content with a pinned footer. `horizontalBodyScroll` supports wide content such as tables.
+- The optional `ImGida/integrations/RichMarkdown.hpp` header renders themed Markdown using the host's imgui_rich_md context.
+- `Progress` honors `Style::gap` between the caption and track. The default remains 12 logical pixels.
+- `ContainerOptions::minHeight` reserves space on the first frame of an auto-sized container, card or panel.
+
+### Documentation
+
+- Expanded the public C++ reference in the headers, including animation timing, style precedence, drawing coordinates, callback lifetimes and the optional Markdown integration.
+
+### Fixed
+
+- Alerts measure their actions against the full row so longer labels and additional buttons stay visible.
+- Dialogs in a `Disabled` group wait until enabled before opening or reopening, so they no longer take focus back from a confirmation. Disabled dialogs ignore Escape and backdrop clicks.
+
 ## [v0.3.0](https://github.com/devmuaz/ImGida/releases/tag/v0.3.0) — 2027-01-01
 
 ### Added

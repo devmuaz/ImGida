@@ -54,10 +54,11 @@ namespace ImGida::Detail {
         Var(ImGuiStyleVar_FrameRounding, t.metrics.radius * s);
         Var(ImGuiStyleVar_PopupRounding, t.metrics.popupRadius * s);
         Var(ImGuiStyleVar_PopupBorderSize, t.metrics.borderWidth * s);
+        const auto& control = t.ControlDimensions();
         Var(ImGuiStyleVar_FramePadding,
-            {t.metrics.standard.paddingX * s,
+            {control.paddingX * s,
              std::max(
-                 t.metrics.fieldPaddingY * s, (t.metrics.standard.height * s - ImGui::GetFontSize()) / 2
+                 t.metrics.fieldPaddingY * s, (std::ceil(control.height * s) - ImGui::GetFontSize()) / 2
              )});
     }
 
@@ -225,6 +226,29 @@ namespace ImGida::Detail {
             draw.PathStroke(color, ImDrawFlags_Closed, stroke);
         else
             draw.PathFillConvex(color);
+    }
+
+    float ActionGroup(const char* id, const Content& actions, float room) {
+        // A right-aligned callback must still have the whole row to measure against.
+        // Otherwise a longer label is clipped to the previous width on every frame.
+        ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2{});
+        const bool table = room > 0 && ImGui::BeginTable(
+                                           id, 1,
+                                           ImGuiTableFlags_NoPadOuterX | ImGuiTableFlags_NoSavedSettings |
+                                               ImGuiTableFlags_SizingStretchSame,
+                                           {std::max(1.f, room), 0}
+                                       );
+        if (table)
+            ImGui::TableNextColumn();
+        ImGui::PopStyleVar();
+        ImGui::BeginGroup();
+        if (actions)
+            actions();
+        ImGui::EndGroup();
+        const float width = ImGui::GetItemRectSize().x;
+        if (table)
+            ImGui::EndTable();
+        return width;
     }
 
     void CenterSlot(const char* key, const Content& draw, float rowHeight) {

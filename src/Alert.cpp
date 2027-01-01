@@ -34,7 +34,7 @@ namespace ImGida {
             // Measure the action once per frame without invoking an interactive callback twice.
             const auto key = ImGui::GetID("action-width");
             auto* storage = ImGui::GetStateStorage();
-            const float actionWidth = action ? storage->GetFloat(key, 78) * s : 0;
+            const float actionWidth = action ? storage->GetFloat(key, width / s) * s : 0;
             const bool beside = action && ImGui::GetContentRegionAvail().x >= actionWidth + 160 * s;
             const float inset = beside ? actionWidth + 8 * s : 0;
             ImGui::BeginGroup();
@@ -46,10 +46,8 @@ namespace ImGida {
                     ImGui::SetCursorScreenPos({origin.x + width - actionWidth, origin.y});
                 else
                     ImGui::SetCursorScreenPos({origin.x, ImGui::GetItemRectMax().y + 8 * s});
-                ImGui::BeginGroup();
-                action();
-                ImGui::EndGroup();
-                storage->SetFloat(key, ImGui::GetItemRectSize().x / s);
+                const float measured = Detail::ActionGroup("##actions", action, width);
+                storage->SetFloat(key, measured / s);
             }
         });
     }

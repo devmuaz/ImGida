@@ -72,14 +72,14 @@ For docked windows, use `.nativeTitleBar = true` to let Dear ImGui manage the ta
 
 `AvailableWidth()` and `AvailableHeight()` return the remaining space in logical pixels. The values can be passed directly to component sizes without applying a scale factor.
 
-| Function | Behavior |
-| --- | --- |
-| `Stack` | Place children vertically. Use it to group several controls in a single row position or grid cell. |
-| `Row` | Place direct children side by side at their natural sizes. A fill-width control can consume the remaining space. |
-| `Spacer` | Add a fixed extent along the current axis, in addition to the parent's gap. Pass a `Vec2` to set both dimensions. |
-| `Wrap` | Flow direct children across lines. It uses `estimatedWidth` initially, then each child's measured width in submission order. Changing the contents can take a frame to settle. |
-| `Grid` | Give each direct child an equal-width cell. Set `minWidth` to drop columns when space runs out. |
-| `Flex` | Assign a slot to each callback. Positive widths reserve fixed space. Other slots divide the remaining width by their `grow` weights. |
+| Function | Behavior                                                                                                                                                                       |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Stack`  | Place children vertically. Use it to group several controls in a single row position or grid cell.                                                                             |
+| `Row`    | Place direct children side by side at their natural sizes. A fill-width control can consume the remaining space.                                                               |
+| `Spacer` | Add a fixed extent along the current axis, in addition to the parent's gap. Pass a `Vec2` to set both dimensions.                                                              |
+| `Wrap`   | Flow direct children across lines. It uses `estimatedWidth` initially, then each child's measured width in submission order. Changing the contents can take a frame to settle. |
+| `Grid`   | Give each direct child an equal-width cell. Set `minWidth` to drop columns when space runs out.                                                                                |
+| `Flex`   | Assign a slot to each callback. Positive widths reserve fixed space. Other slots divide the remaining width by their `grow` weights.                                           |
 
 `Row`, `Wrap` and `Grid` detect direct ImGida components automatically. To embed native Dear ImGui
 widgets in one of these layouts, put them in a `Stack` callback. Supply distinct control IDs among
@@ -119,7 +119,9 @@ the row height for alignment on the next frame. Each callback still runs once pe
 
 `Container` provides a transparent region. `Panel` adds a surface and medium padding.
 `Card` adds an outline and large padding. These regions fit their contents vertically by
-default and fill the available width. Use `padding`, `gap` and `style` to change their appearance.
+default and fill the available width. Set `minHeight` to reserve space from the first frame
+while allowing wrapped content to grow taller. The minimum includes vertical padding.
+Use `padding`, `gap` and `style` to change their appearance.
 
 Use `.centered = true` on a container to center it within the remaining space. An optional
 `margin` sets the minimum clearance from each edge. The width and height shrink to fit

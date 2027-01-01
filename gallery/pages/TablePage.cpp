@@ -10,6 +10,8 @@ namespace Gallery {
              Samples::TableActions, 558, 288},
             {"Wrapped cells", "Resize the preview to see how text wraps and row heights adapt.",
              Samples::TableWrapped, 480, 288},
+            {"Tree rows", "Click a row to select it. Toggle a folder with its chevron or a double-click.",
+             Samples::TableTree, 558, 288},
         };
 
         constexpr Parameter parameters[] = {
@@ -26,6 +28,11 @@ namespace Gallery {
             {"minWidth", "float", "0", "Scroll horizontally below this width."},
             {"maxHeight", "float", "0", "Scroll extra rows under a fixed header. Zero fits all rows."},
             {"shadedHeader", "bool", "false", "Use the theme's neutral colors behind header cells."},
+            {"rowCount", "std::size_t", "TreeTable", "Number of rows after filtering and expansion."},
+            {"provider", "Row callback", "TreeTable",
+             "Fill the cells and return a TreeTableRow for each requested index."},
+            {"height", "float", "0", "Tree viewport height. Zero fills the remaining space."},
+            {"resetScroll", "bool", "false", "Return the tree to the top left on this frame."},
         };
     } // namespace
 
@@ -37,9 +44,13 @@ namespace Gallery {
             "namespace ImGida {\n"
             "    void Table(std::string_view id, std::span<const TableColumn> columns, "
             "std::span<const TableRow> rows, const TableOptions& options = {});\n"
+            "    TreeTableEvent TreeTable(std::string_view id, std::span<const TableColumn> columns, "
+            "std::size_t rowCount, const std::function<TreeTableRow(std::size_t, std::span<TableCell>)>& "
+            "provider, const TreeTableOptions& options = {});\n"
             "}",
             "Set align, textColor and wrap on each TableColumn. An action replaces the last cell of its row. "
-            "Keep the data alive through the call and apply edits after it returns.",
+            "TreeTable requests single-line rows on demand. Keep the data alive through the call and apply "
+            "edits after it returns.",
             parameters};
         page.Draw(theme, codeFont, scale);
     }

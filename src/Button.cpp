@@ -14,7 +14,13 @@ namespace ImGida {
 
         constexpr char widgetId[] = "##ImGidaButton";
 
-        float ResolveRadius(const ButtonOptions& options, float themeRadius, float scale, float limit) {
+        float ResolveRadius(
+            const ButtonOptions& options,
+            Size size,
+            float themeRadius,
+            float scale,
+            float limit
+        ) {
             float radius = themeRadius;
             if (const float* custom = std::get_if<float>(&options.radius)) {
                 if (std::isfinite(*custom)) {
@@ -23,7 +29,7 @@ namespace ImGida {
             } else {
                 switch (std::get<Radius>(options.radius)) {
                 case Radius::Default:
-                    radius = Detail::ButtonRadius(options.size, themeRadius);
+                    radius = Detail::ButtonRadius(size, themeRadius);
                     break;
                 case Radius::None:
                     return 0.0f;
@@ -53,15 +59,15 @@ namespace ImGida {
             ImVec2 keys;
         };
 
-        ButtonMeasure MeasureButton(const Detail::Label& text, const ButtonOptions& options) {
+        ButtonMeasure MeasureButton(const Detail::Label& text, const ButtonOptions& options, Size size) {
             const auto [theme, scale] = Detail::ThemeSelection::Current();
-            const bool xs = options.size == Size::ExtraSmall;
-            const bool compact = options.size == Size::Compact;
+            const bool xs = size == Size::ExtraSmall;
+            const bool compact = size == Size::Compact;
 
-            const auto& metrics = Detail::MetricsFor(theme.metrics, options.size);
+            const auto& metrics = Detail::MetricsFor(theme.metrics, size);
             const float height = Detail::ControlHeight(metrics, scale);
             const float icon = CurrentStyle().iconSize.value_or(
-                Detail::ButtonIconSize(options.size, text.Empty()) * theme.metrics.iconSize / 16
+                Detail::ButtonIconSize(size, text.Empty()) * theme.metrics.iconSize / 16
             );
             const float diameter = (options.icon ? icon : theme.metrics.indicatorSize) * scale;
             const float gap = (xs || compact ? std::min(4.f, theme.metrics.gap) : theme.metrics.gap) * scale;
@@ -197,10 +203,11 @@ namespace ImGida {
 
     float ButtonWidth(std::string_view label, const ButtonOptions& options) {
         const ComponentScope scope(Component::Button, options.style, false);
+        const auto size = options.size.value_or(scope.GetTheme().controlSize);
         Detail::FontScope face(
-            scope.GetTheme().mediumFont, CurrentStyle().fontSize ? 0.f : Detail::ButtonFontSize(options.size)
+            scope.GetTheme().mediumFont, CurrentStyle().fontSize ? 0.f : Detail::ButtonFontSize(size)
         );
-        return MeasureButton(Detail::Label(label), options).requestedWidth / scope.Scale();
+        return MeasureButton(Detail::Label(label), options, size).requestedWidth / scope.Scale();
     }
 
     bool Button(std::string_view id, std::string_view label, const ButtonOptions& options) {
@@ -217,12 +224,11 @@ namespace ImGida {
     ) {
         const auto selection = Detail::ThemeSelection::Current();
         const auto& [theme, scale] = selection;
-        Detail::FontScope face(
-            theme.mediumFont, CurrentStyle().fontSize ? 0.f : ButtonFontSize(options.size)
-        );
+        const auto size = options.size.value_or(theme.controlSize);
+        Detail::FontScope face(theme.mediumFont, CurrentStyle().fontSize ? 0.f : ButtonFontSize(size));
         const Detail::Label text{label};
         auto [height, diameter, gap, paddingX, naturalWidth, requestedWidth, trailingSize, keys] =
-            MeasureButton(text, options);
+            MeasureButton(text, options, size);
         const float indicatorSpace = diameter + gap;
         const float width = std::clamp(requestedWidth, 1.0f, std::max(1.0f, room));
         const bool hasIndicator = options.state == ButtonState::Disabled
@@ -239,7 +245,7 @@ namespace ImGida {
             (spare - (trailingSize > 0 ? trailingSize + gap : 0.f)) * .5f, minPadding, std::max(0.f, paddingX)
         );
         const float rounding =
-            ResolveRadius(options, theme.metrics.radius, scale, std::min(width, height) * 0.5f);
+            ResolveRadius(options, size, theme.metrics.radius, scale, std::min(width, height) * 0.5f);
 
         bool activated;
         bool truncated;

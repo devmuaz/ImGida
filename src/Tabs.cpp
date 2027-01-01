@@ -14,7 +14,9 @@ namespace ImGida {
         const auto kind = variant == TabVariant::Line ? Detail::StripKind::LineTab : Detail::StripKind::Tab;
         const int picked = Detail::Strip(
             id, options, selected, o, kind, ButtonVariant::Ghost, {},
-            {.fillWidth = config.fillWidth, .render = &config.item}
+            {.size = componentScope.GetTheme().controlSize,
+             .fillWidth = config.fillWidth,
+             .render = &config.item}
         );
         return Detail::UpdateSelection(selected, picked);
     }

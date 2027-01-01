@@ -12,7 +12,8 @@ namespace Gallery {
             {"Sticky Footer",
              "Drag the header to move the dialog. The footer stays visible while the body scrolls.",
              Samples::DialogStickyFooter},
-            {"Scrollable Content", "Scroll long content while the header stays in view.",
+            {"Scrollable Content",
+             "Fit the body to its content up to a height limit, then scroll below the header.",
              Samples::DialogScrollableContent},
         };
 
@@ -34,6 +35,14 @@ namespace Gallery {
             {"dismissOnBackdrop", "bool", "true", "Allow an outside click to close the dialog."},
             {"bodyPadding", "Padding", "{16, 16}", "Use zero for edge-to-edge content."},
             {"showHeaderSeparator", "bool", "false", "Draw a divider below the header."},
+            {"dismissOnEscape", "bool", "true", "Allow Escape to close the topmost dialog."},
+            {"showBodyScrollbar", "bool", "false", "Show a scrollbar when the body overflows vertically."},
+            {"resetScroll", "bool", "false", "Return the scrolling body to the top this frame."},
+            {"maxBodyHeight", "float", "0",
+             "Fit the body up to this limit. Explicit height and scrollHeight take priority."},
+            {"horizontalBodyScroll", "bool", "false",
+             "Allow wide content to scroll horizontally. Show either scrollbar as needed in a scrolling "
+             "body."},
         };
     } // namespace
 

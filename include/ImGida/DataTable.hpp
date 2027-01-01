@@ -53,7 +53,8 @@ namespace ImGida {
         /// Substring to match, ignoring ASCII case. An empty filter includes every row.
         std::string filter;
 
-        /// Zero-based sort column. Use -1 for source order. Invalid or unsortable indices reset to -1.
+        /// Zero-based sort column. Negative values preserve source order. Out-of-range positive indices
+        /// and columns with sorting disabled reset to -1. Hiding a column preserves its active sort.
         int sortColumn = -1;
 
         /// Reverse the active sort. Choosing a new sort column starts in ascending order.
@@ -67,8 +68,8 @@ namespace ImGida {
         /// deleting records.
         std::set<std::string, std::less<>> selected;
 
-        /// Original indices of hidden columns. The table drops invalid and non-hideable entries and keeps at
-        /// least one column visible.
+        /// Original indices of hidden columns. The table drops invalid and non-hideable entries and restores
+        /// the first column if the supplied state would hide every column.
         std::unordered_set<std::size_t> hiddenColumns;
     };
 
@@ -81,7 +82,7 @@ namespace ImGida {
         std::size_t pageSize = 10;
 
         /// Zero-based column to search. A negative value searches every supplied cell, including hidden
-        /// columns.
+        /// columns. A row missing the requested cell cannot match a nonempty filter.
         int filterColumn = -1;
 
         /// Null-terminated hint for the empty filter field.

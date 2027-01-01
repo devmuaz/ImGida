@@ -30,7 +30,7 @@ namespace ImGida {
         /// Place the icon before the text horizontally or centered above it vertically.
         Orientation orientation = Orientation::Horizontal;
 
-        /// Animate a highlight across the label for as long as this flag is true. The host controls the
+        /// Animate a highlight across the label when theme motion is enabled. The host controls the
         /// underlying operation.
         bool shimmer = false;
 

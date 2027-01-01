@@ -5,6 +5,7 @@
 #include <ImGida/Toggle.hpp>
 #include <ImGida/Composition.hpp>
 #include <cstdint>
+#include <optional>
 
 namespace ImGida {
 
@@ -13,8 +14,8 @@ namespace ImGida {
         /// Surface treatment for released buttons.
         ToggleVariant variant = ToggleVariant::Default;
 
-        /// Height preset and corresponding label and icon sizes.
-        Size size = Size::Standard;
+        /// Override Theme::controlSize for the entire group.
+        std::optional<Size> size{};
 
         /// Gap in logical pixels along the group axis. Zero joins adjacent edges.
         float spacing = 8;

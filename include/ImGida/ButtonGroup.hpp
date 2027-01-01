@@ -5,6 +5,7 @@
 #include <ImGida/Button.hpp>
 #include <ImGida/Composition.hpp>
 #include <initializer_list>
+#include <optional>
 
 namespace ImGida {
 
@@ -32,8 +33,8 @@ namespace ImGida {
 
     /// Layout and appearance shared by the actions in a button group.
     struct ButtonGroupOptions {
-        /// Height preset and corresponding icon and label sizes.
-        Size size = Size::Standard;
+        /// Override Theme::controlSize for the entire group.
+        std::optional<Size> size{};
 
         /// Visual treatment shared by all buttons.
         ButtonVariant variant = ButtonVariant::Outline;
@@ -57,8 +58,8 @@ namespace ImGida {
     /// @return Zero-based index of the activated action, or -1 if none was activated.
     [[nodiscard]] int ButtonGroup(std::string_view id, Options actions, const ButtonGroupOptions& options);
 
-    /// Join standard-height outline controls in a row. Set explicit widths before the last slot. Each control
-    /// retains its own ID and keyboard behavior.
+    /// Join controls in a row. Use matching heights and give each control before the last a width
+    /// that leaves room for its neighbors. Each control retains its own ID and keyboard behavior.
     ///
     /// @param id Stable ID for the button group, unique in the current ImGui ID scope.
     /// @param controls One callback per Button, Input, Select, DropdownMenu or Popover. Handle each result in

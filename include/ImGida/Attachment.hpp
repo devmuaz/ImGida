@@ -34,7 +34,8 @@ namespace ImGida {
         /// Place media beside the text horizontally or above it vertically.
         Orientation orientation = Orientation::Horizontal;
 
-        /// Borrowed preview texture drawn in a square. An empty texture uses the file glyph.
+        /// Optional square preview. Keep the texture alive until the renderer has drawn the frame.
+        /// An empty texture uses the file glyph or transfer indicator.
         ImTextureRef image{};
 
         /// Offer a separate Remove action.
@@ -59,7 +60,7 @@ namespace ImGida {
         /// Offer Retry when the state is Error.
         bool retryable = false;
 
-        /// Animate the filename independently of the transfer state.
+        /// Mute the filename and, when motion is enabled, animate a highlight across it in any state.
         bool shimmer = false;
 
         /// Override the active theme and enclosing style scopes for this instance.

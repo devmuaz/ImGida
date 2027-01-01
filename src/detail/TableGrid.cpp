@@ -3,6 +3,32 @@
 #include <cmath>
 
 namespace ImGida::Detail {
+    bool DrawTableCellText(
+        std::string_view value,
+        TableAlign align,
+        bool medium,
+        Rect bounds,
+        const ThemeSelection& style,
+        std::optional<ImVec4> textColor
+    ) {
+        const auto& [theme, s] = style;
+        if (value.empty())
+            return false;
+        FontScope font(medium ? theme.mediumFont : nullptr);
+        const Label label(value);
+        // Keep the aligned edge fixed. Allow a few pixels of the opposite inset
+        // for labels that would otherwise lose several characters to an ellipsis.
+        const float space = bounds.Width() - 16 * s;
+        const auto text = label.Fit(std::max(0.f, space + 4 * s));
+        const auto& [a, b] = bounds;
+        const float x = a.x + 8 * s + TableCellOffset(align, space - text.width);
+        text.Draw(
+            {x, a.y + (bounds.Height() - ImGui::GetFontSize()) / 2}, {a.x + 4 * s, a.y, b.x - 4 * s, b.y},
+            ImGui::GetColorU32(textColor.value_or(theme.text))
+        );
+        return text.truncated;
+    }
+
     void TableCellText(
         std::string_view value,
         TableAlign align,
@@ -11,24 +37,10 @@ namespace ImGida::Detail {
         const ThemeSelection& style,
         std::optional<ImVec4> textColor
     ) {
-        const auto& [theme, s] = style;
         ImGui::Dummy(size);
-        if (!ImGui::IsItemVisible() || value.empty())
-            return;
-        FontScope font(medium ? theme.mediumFont : nullptr);
-        const Label label(value);
-        // Keep the aligned edge fixed. Allow a few pixels of the opposite inset
-        // for labels that would otherwise lose several characters to an ellipsis.
-        const float space = size.x - 16 * s;
-        const auto text = label.Fit(std::max(0.f, space + 4 * s));
-        const auto a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
-        const float x = a.x + 8 * s + TableCellOffset(align, space - text.width);
-        text.Draw(
-            {x, a.y + (size.y - ImGui::GetFontSize()) / 2}, {a.x + 4 * s, a.y, b.x - 4 * s, b.y},
-            ImGui::GetColorU32(textColor.value_or(theme.text))
-        );
-        if (text.truncated)
-            label.ShowTooltip();
+        const Rect bounds{ImGui::GetItemRectMin(), ImGui::GetItemRectMax()};
+        if (ImGui::IsItemVisible() && DrawTableCellText(value, align, medium, bounds, style, textColor))
+            Label(value).ShowTooltip();
     }
 
     namespace {
@@ -66,13 +78,14 @@ namespace ImGida::Detail {
         return maxHeight > 0 || m_MinWidth > m_Width;
     }
 
-    bool TableGrid::Begin(Skin& skin, float height, float maxHeight) {
+    bool TableGrid::Begin(Skin& skin, float height, float maxHeight, bool fillHeight) {
         const auto& [theme, s] = skin.style;
         const float bar = ImGui::GetStyle().ScrollbarSize;
-        const bool scrollY = maxHeight > 0 && height + (m_MinWidth > m_Width ? bar : 0) > maxHeight * s;
-        const float available = m_Width - (scrollY ? bar : 0);
+        const bool needsBar = maxHeight > 0 && height + (m_MinWidth > m_Width ? bar : 0) > maxHeight * s;
+        const float available = m_Width - (needsBar ? bar : 0);
+        const bool scrollY = needsBar || fillHeight;
         const bool scrollX = m_MinWidth > available;
-        if (scrollY)
+        if (needsBar)
             m_Extra = (std::max(m_MinWidth, available) - m_Required) / m_Weights;
         height = scrollY ? maxHeight * s : height + (scrollX ? bar : 0);
 

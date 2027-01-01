@@ -16,6 +16,26 @@ namespace ImGida::Tests {
         ImGui::GetStyle().FontSizeBase = 14;
         ImGui::GetStyle().FontScaleDpi = scale;
         const auto& theme = scale == 1.5f ? DarkTheme() : LightTheme();
+        host.Frame([&] {
+            ThemeScope scope(theme, scale);
+            const auto& vertices = ImGui::GetWindowDrawList()->VtxBuffer;
+            const auto checkMedia = [&](EmptyMediaVariant variant, ImVec4 background, ImVec4 foreground) {
+                const int first = vertices.Size;
+                EmptyMedia(TestIcon, variant);
+                const auto tile = ImGui::GetItemRectSize();
+                Check(tile.x == 32 * scale && tile.y == tile.x, "empty media variants share the same size");
+                bool fill = false, glyph = false;
+                for (int i = first; i < vertices.Size; ++i) {
+                    fill |= vertices[i].col == ImGui::GetColorU32(background);
+                    glyph |= vertices[i].col == ImGui::GetColorU32(foreground);
+                }
+                Check(fill && glyph, "empty media uses the theme colors for both tile and icon");
+            };
+            checkMedia(EmptyMediaVariant::Default, theme.neutral.resting.background, theme.text);
+            ImVec4 tint = theme.destructive;
+            tint.w = theme.destructiveOpacity;
+            checkMedia(EmptyMediaVariant::Destructive, tint, theme.destructive);
+        });
         int actions = 0, links = 0;
         ImVec2 media{}, action{}, link{}, panel{}, size{};
         float minHeight = 360;

@@ -36,7 +36,7 @@ namespace ImGida {
         /// Section heading for grouped lists. A change of group starts a new section.
         const char* group = "";
 
-        /// Keyboard hint for command rows. The application handles the binding.
+        /// Shortcut hint for command and unchecked choice rows. The application handles the binding.
         const char* shortcut = "";
 
         /// Optional glyph for controls that support an icon beside the label.

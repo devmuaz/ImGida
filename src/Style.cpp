@@ -135,6 +135,16 @@ namespace ImGida {
         auto& t = m_Theme;
         auto& metrics = t.metrics;
         const auto& s = m_Style;
+        // Field measurement and painting both enter this scope. Apply the same preset
+        // as labeled buttons without changing surrounding text or multiline output.
+        const bool field = component == Component::Input || component == Component::InputGroup ||
+                           component == Component::SearchField || component == Component::NumberInput ||
+                           component == Component::Select || component == Component::Combobox ||
+                           component == Component::Tabs;
+        if (field && t.controlSize != Size::Standard) {
+            metrics.radius = Detail::ButtonRadius(t.controlSize, metrics.radius);
+            metrics.iconSize *= Detail::ButtonIconSize(t.controlSize, false) / 16.f;
+        }
         auto assign = [](float& field, std::optional<float> value) {
             if (value)
                 field = std::max(0.f, *value);
@@ -206,7 +216,8 @@ namespace ImGida {
         const auto& body = t.typography.body;
         const bool inherited = m_Previous && m_Previous->m_Context == m_Context &&
                                &m_Previous->m_Base == &m_Base && m_Previous->m_Scale == m_Scale;
-        const float size = s.fontSize.value_or(inherited ? 0.f : body.size);
+        const float preset = field ? Detail::ButtonFontSize(t.controlSize) : 0.f;
+        const float size = s.fontSize.value_or(preset > 0 ? preset : inherited ? 0.f : body.size);
         ImFont* font = s.font ? s.font : inherited ? nullptr : body.font;
         if (font || size > 0) {
             const auto& host = ImGui::GetStyle();

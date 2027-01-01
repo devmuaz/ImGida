@@ -7,7 +7,7 @@ void DialogScrollableContent() {
     if (Button("show", "Scrollable Content", {.variant = ButtonVariant::Outline}))
         open = true;
     Dialog(
-        "scroll", "Scrollable Content", "This is a dialog with scrollable content.", open, LongContent,
-        {.scrollHeight = 476}
+        "scroll", "Scrollable Content", "Scroll the text with the mouse wheel or Page Down.", open,
+        LongContent, {.showBodyScrollbar = true, .maxBodyHeight = 476}
     );
 }

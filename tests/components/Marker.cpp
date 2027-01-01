@@ -7,6 +7,7 @@
 #include <ImGida/Marker.hpp>
 #include <ImGida/Spinner.hpp>
 
+#include <algorithm>
 #include <cmath>
 
 namespace ImGida::Tests {
@@ -49,16 +50,29 @@ namespace ImGida::Tests {
             Marker("Reading 4 files", {.variant = MarkerVariant::Separator, .shimmer = true});
             Check(ImGui::GetItemRectSize().x == room, "marker separator fills the column");
             const auto border = ImGui::GetColorU32(theme.border);
-            Check(
-                vertices.Size > first + 8 && vertices[first].col == border &&
-                    vertices[first + 4].col == border,
-                "shimmer leaves both rules intact"
-            );
-            const float left = vertices[first + 1].pos.x - vertices[first].pos.x;
-            const float right = vertices[first + 5].pos.x - vertices[first + 4].pos.x;
+            const auto ink = ImGui::GetColorU32(theme.mutedText);
+            const auto center = ImGui::GetItemRectMin().x + room / 2;
+            // Measure each rule's solid interior. Fractional rectangles also emit a transparent fringe.
+            float leftMin = center, leftMax = ImGui::GetItemRectMin().x;
+            float rightMin = ImGui::GetItemRectMax().x, rightMax = center;
+            for (int i = first; i < vertices.Size; ++i) {
+                const auto& v = vertices[i];
+                if (v.col == border) {
+                    if (v.pos.x < center) {
+                        leftMin = std::min(leftMin, v.pos.x);
+                        leftMax = std::max(leftMax, v.pos.x);
+                    } else {
+                        rightMin = std::min(rightMin, v.pos.x);
+                        rightMax = std::max(rightMax, v.pos.x);
+                    }
+                } else if ((v.col & ~IM_COL32_A_MASK) == (ink & ~IM_COL32_A_MASK)) {
+                    faded |= (v.col & IM_COL32_A_MASK) < (ink & IM_COL32_A_MASK);
+                }
+            }
+            const float left = leftMax - leftMin;
+            const float right = rightMax - rightMin;
+            Check(left > 0 && right > 0, "shimmer leaves both rules intact");
             Check(std::abs(left - right) < 1, "separator rules balance around the label");
-            for (int i = first + 8; i < vertices.Size; ++i)
-                faded |= (vertices[i].col & IM_COL32_A_MASK) != IM_COL32_A_MASK;
 
             views += MarkerButton("view", "View the pull request", {.icon = TestIcon, .underline = true});
             link = ImGui::GetItemRectMin();

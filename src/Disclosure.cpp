@@ -14,7 +14,7 @@ namespace ImGida {
             const Detail::FontScope font(theme.mediumFont);
             const auto state = Behavior::Button(
                 "header", {.width = style.width.value_or(0),
-                           .height = Detail::ControlHeight(theme.metrics.standard, s) / s,
+                           .height = Detail::ControlHeight(theme.ControlDimensions(), s) / s,
                            .disabled = item.disabled,
                            .selected = open}
             );

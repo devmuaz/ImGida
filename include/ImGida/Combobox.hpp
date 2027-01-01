@@ -38,8 +38,10 @@ namespace ImGida {
         /// Maximum height in logical pixels for the scrolling rows, excluding popup padding.
         float maxListHeight = 244;
 
-        /// Replace the trigger in popup mode and the visible suggestion rows in either mode.
+        /// Replace the trigger painting in single-selection popup mode. Inline editors ignore this.
         Renderer trigger{};
+
+        /// Replace the painting of each visible suggestion in either mode.
         Renderer item{};
 
         /// Override the active theme and enclosing style scopes for this instance.

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ImGida/Style.hpp>
+#include <optional>
 
 /// Immediate-mode components for Dear ImGui. Submit controls in an active window each frame.
 /// Keep IDs stable across frames and unique within their enclosing ImGui ID scope. Enable
@@ -28,8 +29,8 @@ namespace ImGida {
 
     /// Shared settings for Checkbox, Switch and Toggle.
     struct ToggleOptions {
-        /// Select the hit-target and indicator size.
-        Size size = Size::Standard;
+        /// Override Theme::controlSize for the hit target and indicator.
+        std::optional<Size> size{};
 
         /// Dim the control, suppress activation and skip keyboard navigation.
         bool disabled = false;

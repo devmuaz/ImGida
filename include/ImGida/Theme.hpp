@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ImGida/Control.hpp>
 #include <ImGida/Style.hpp>
 #include <map>
 #include <memory>
@@ -93,19 +94,32 @@ namespace ImGida {
         /// Padding above and below a stacked field label. Dialog bodies use zero for a compact layout.
         float fieldLabelPaddingY = 2.5f;
 
-        /// Minimum heights for popup choices and command rows. Large text still fits.
+        /// Minimum height of a popup choice. Large text can increase the row height.
         float optionHeight = 28;
+
+        /// Minimum height of a command row.
         float commandHeight = 32;
+
+        /// Corner radius for popups and menus.
         float popupRadius = 10;
+
+        /// Default icon size before adjustments for the control size.
         float iconSize = 16;
+
+        /// Minimum vertical frame padding for field contents.
         float fieldPaddingY = 3;
+
+        /// Default gap between parts of a field or input group.
         float fieldGap = 8;
     };
 
     /// Sparse component defaults. Copies share the table until the next edit.
     class ComponentStyles {
       public:
+        /// Get a mutable entry, creating it if absent. Editing a shared table first copies it.
         Style& operator[](Component component);
+
+        /// Look up the exact key without inserting or merging defaults. Returns nullptr when absent.
         const Style* Find(Component component) const;
 
       private:
@@ -173,19 +187,64 @@ namespace ImGida {
 
         /// Bubble fill and text colors for explicit hints and shortened labels.
         ColorPair tooltip{text, canvas};
+
+        /// Font and size overrides for text roles. The host owns the referenced fonts.
         Typography typography{};
+
+        /// Default layout gaps and insets in logical pixels.
         Spacing spacing{};
+
+        /// Transition timings, easing and the theme-wide motion switch.
         Motion motion{};
+
+        /// Base overrides applied before component defaults and styles in the current scope.
         Style style{};
+
+        /// Per-component overrides. Component::All applies before the specific component's entry.
         ComponentStyles components{};
+
+        /// Default size of actions, navigation, tabs, single-line editors and choice controls.
+        Size controlSize = Size::Standard;
+
+        /// Logical height and padding of a control that inherits this theme's size.
+        [[nodiscard]] const ControlMetrics& ControlDimensions() const;
     };
 
-    enum class Preset { Default, Compact, Soft, Minimal, Industrial, HighContrast };
+    /// Starting points for MakeTheme. Each preset has a light and a dark palette.
+    enum class Preset {
+        /// Use the built-in neutral palette and standard metrics.
+        Default,
 
-    /// Construct an editable, independent theme.
+        /// Reduce spacing, text sizes and control heights, and use blue accents.
+        /// To change only the control size, set Theme::controlSize to Size::Compact instead.
+        Compact,
+
+        /// Use generous spacing, rounded surfaces and violet accents.
+        Soft,
+
+        /// Use flat surfaces, borderless inputs and teal accents.
+        Minimal,
+
+        /// Use square corners, thicker borders and orange accents.
+        Industrial,
+
+        /// Increase contrast, border width and text size, and disable motion by default.
+        HighContrast
+    };
+
+    /// Create an editable theme. Set dark to true for the dark variant of the chosen preset.
+    /// Store the result in a variable that outlives any ThemeScope borrowing it.
     [[nodiscard]] Theme MakeTheme(Preset preset = Preset::Default, bool dark = false);
+
+    /// Borrow the effective theme for the current Dear ImGui context, or DarkTheme() outside a scope.
+    /// Component overrides can make this reference local to the current component.
     [[nodiscard]] const Theme& CurrentTheme() noexcept;
+
+    /// Logical-to-screen scale for the current context. Defaults to one outside a ThemeScope.
     [[nodiscard]] float CurrentScale() noexcept;
+
+    /// Borrow the innermost component's merged style for the active theme, or the theme's base style.
+    /// StyleScope overrides are merged when a component enters its ComponentScope.
     [[nodiscard]] const Style& CurrentStyle() noexcept;
 
     /// Access the built-in palette for light backgrounds.
@@ -256,19 +315,33 @@ namespace ImGida {
     /// Custom controls can use this scope to participate in automatic layout and theming.
     class ComponentScope {
       public:
+        /// Apply the component's style to the current Dear ImGui context for this scope.
+        ///
+        /// @param component Style key for the control being measured or drawn.
+        /// @param style Local overrides, applied after enclosing StyleScope values.
+        /// @param layout Set to false for measurement or an overlay that consumes no parent layout slot.
         explicit ComponentScope(Component component, const Style& style = {}, bool layout = true);
+
+        /// Restore the previous theme, font and style, then finish the layout slot if one was opened.
         ~ComponentScope();
+
+        /// Each scope owns one position in the component stack and cannot be copied.
         ComponentScope(const ComponentScope&) = delete;
+
+        /// Replacing an active scope would invalidate the nesting order.
         ComponentScope& operator=(const ComponentScope&) = delete;
 
+        /// Effective theme with the component's metric and color overrides. Valid for this scope only.
         const Theme& GetTheme() const {
             return m_Theme;
         }
 
+        /// Scale captured when this component entered its theme scope.
         float Scale() const {
             return m_Scale;
         }
 
+        /// Merged style before interaction states are resolved. Valid for the lifetime of the scope.
         const Style& GetStyle() const {
             return m_Style;
         }

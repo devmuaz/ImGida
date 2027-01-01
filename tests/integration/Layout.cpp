@@ -461,9 +461,35 @@ namespace ImGida::Tests {
             Check(shortcuts == 1, "workspace leaves shortcuts to open popups");
         }
 
+        void MinimumSurfaceHeight(Host& host) {
+            float contentHeight = 20;
+            float height = 0;
+            const Content frame = [&] {
+                ThemeScope scope(LightTheme(), 1.5f);
+                Container("summary", [&] { Spacer(contentHeight); }, {.padding = {.y = 6}, .minHeight = 32});
+                height = LastRect().Height();
+            };
+            host.Frame(frame);
+            Check(height == 48, "an auto-height container reserves its padded minimum on first use");
+            host.Frame(frame);
+            Check(height == 48, "the first measurement does not shift a single row");
+            contentHeight = 46;
+            host.Frame(frame);
+            host.Frame(frame);
+            Check(height == 87, "wrapped content expands past the minimum");
+            contentHeight = 10;
+            host.Frame(frame);
+            host.Frame(frame);
+            Check(height == 48, "the container shrinks back to its minimum");
+            host.Frame([] {
+                Container("fixed", [] {}, {.height = 24, .minHeight = 32});
+                Check(LastRect().Height() == 24, "a fixed height takes precedence over the minimum");
+            });
+        }
+
         void CenteredSurfaces(Host& host) {
             const auto original = host.io.DisplaySize;
-            float height = 60, scale = 1.5f;
+            float height = 60, scale = 1.5f, minimum = 0;
             int calls = 0;
             Rect bounds;
             float scroll = 0, offset = 0;
@@ -484,7 +510,7 @@ namespace ImGida::Tests {
                         if (scrollToEnd)
                             ImGui::SetScrollY(scroll);
                     },
-                    {.width = 300, .padding = {10, 10}, .centered = true, .margin = 12}
+                    {.width = 300, .padding = {10, 10}, .centered = true, .margin = 12, .minHeight = minimum}
                 );
                 bounds = LastRect();
                 parentScrolls = ImGui::GetScrollMaxX() > 0 || ImGui::GetScrollMaxY() > 0;
@@ -516,6 +542,10 @@ namespace ImGida::Tests {
             host.io.DisplaySize = {337, 263};
             settle();
             Check(bounds.Height() == 120 && scroll == 0, "centered card fits short content");
+            minimum = 96;
+            settle();
+            Check(bounds.Height() == 144, "a centered card honors its scaled minimum");
+            minimum = 0;
             host.io.DisplaySize = original;
             height = 2000;
             scrollToEnd = true;
@@ -605,6 +635,7 @@ namespace ImGida::Tests {
         TypographyAndLinks(host);
         NestedTypography(host);
         Surfaces(host);
+        MinimumSurfaceHeight(host);
         CenteredSurfaces(host);
         ScrollTargets(host);
         TitleControls(host, LightTheme(), 1, ImGuiDir_Left);

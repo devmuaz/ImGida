@@ -15,6 +15,22 @@ For ImGida alone, follow [Link from a host application](DEVELOPMENT.md#link-from
 
 The host chooses how to obtain each source tree. An application that uses Git submodules can keep them at the application level. Pin each checkout to a reviewed revision. A package manager or a local checkout works too. ImGida has no required submodules.
 
+## Optional Markdown
+
+Applications that already link [imgui_rich_md](https://github.com/pthom/imgui_rich_md) can include the [RichMarkdown adapter](../include/ImGida/integrations/RichMarkdown.hpp) directly. It is distributed separately from the umbrella header, so the core library and gallery have no Markdown dependency.
+
+```cpp
+#include <ImGida/integrations/RichMarkdown.hpp>
+
+void ReleaseNotes(const std::string& notes) {
+    ImGida::Markdown(notes);
+}
+```
+
+Create a RichMd context with the application's fonts and callbacks before rendering and destroy it at shutdown. The adapter uses `RenderRaw` to leave file transclusion disabled, applies the active theme and restores the previous RichMd style after rendering. The host controls which links and images can open. Without a current context, the text appears as a wrapping paragraph.
+
+To run the optional adapter test, define the `RichMd::RichMd` CMake target before adding ImGida with `IMGIDA_BUILD_TESTS=ON`. Run `ctest -R ImGida.RichMarkdown` from the build directory.
+
 ## Application icons
 
 Applications can provide their own [icon callbacks](GUIDE.md#use-icons). To use icons from [Lucide C++](https://github.com/devmuaz/lucide-cpp), link the adapter directly. In this example, the host already defines `my_app` and `my_imgui`.

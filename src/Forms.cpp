@@ -40,7 +40,7 @@ namespace ImGida {
                     );
             };
             slots.trailingWidth = t.metrics.extraSmall.height;
-            slots.trailingInset = 4.f;
+            slots.trailingInset = std::max(0.f, (t.ControlDimensions().height - slots.trailingWidth) / 2);
         }
         slots.focusEditor = options.focusEditor || refocus;
         auto editor = style;
@@ -80,7 +80,7 @@ namespace ImGida {
             Detail::Skin skin(id);
             skin.Surface();
             const auto& t = scope.GetTheme();
-            const auto& metrics = t.metrics.standard;
+            const auto& metrics = t.ControlDimensions();
             const float scale = scope.Scale();
             skin.Var(ImGuiStyleVar_FrameBorderSize, t.metrics.borderWidth * scale);
             skin.Var(
@@ -194,7 +194,7 @@ namespace ImGida {
         const auto muted = options.disabled ? theme.disabled.foreground : theme.mutedText;
         auto* storage = ImGui::GetStateStorage();
         const auto heightKey = ImGui::GetID("control-height");
-        const float estimate = storage->GetFloat(heightKey, theme.metrics.standard.height) * scale;
+        const float estimate = storage->GetFloat(heightKey, theme.ControlDimensions().height) * scale;
         ImGui::BeginGroup();
         ImGui::BeginDisabled(options.disabled);
         const auto drawText = [&](float top, bool draw) {
