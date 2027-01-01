@@ -78,6 +78,23 @@ namespace ImGida::Tests {
         Check(shared && changes == 5, "choice card track toggles once");
         host.Click(fieldTrack, body);
         Check(accepted && changes == 6, "invalid switch remains interactive");
+
+        bool wrapped = false;
+        ImVec2 lastLine{};
+        const auto narrow = [&] {
+            ThemeScope scope(theme, scale);
+            (void)SwitchField("one", "One", locked, {.width = 118, .style = {.height = 28}});
+            Check(ImGui::GetItemRectSize().y == 28 * scale, "switch field honors its minimum target height");
+            (void)SwitchField(
+                "multi", "A longer label on a narrow control should remain readable", wrapped,
+                {.width = 118, .control = {.wrapLabel = true}, .style = {.height = 28}}
+            );
+            Check(ImGui::GetItemRectSize().y > 28 * scale, "wrapped labels grow beyond the minimum height");
+            lastLine = {ImGui::GetItemRectMin().x + 5, ImGui::GetItemRectMax().y - 4};
+        };
+        host.Frame(narrow);
+        host.Click(lastLine, narrow);
+        Check(wrapped, "the final line of a wrapped field remains clickable");
         host.Frame(body);
         host.Frame([&] {
             ThemeScope scope(theme, scale);

@@ -42,7 +42,7 @@ void DrawProject(bool& sync) {
 
 Use `MakeTheme(preset, dark)` with `Default`, `Compact`, `Soft`, `Minimal`, `Industrial` or `HighContrast`. Each has light and dark appearances. High Contrast disables motion by default. You can also copy `LightTheme()` or `DarkTheme()`.
 
-`Color::Hex` accepts RGB, RGBA, RRGGBB and RRGGBBAA with an optional leading hash. Invalid text yields transparent black. Use `Color::TryHex` to report invalid user input. `Color::RGB(0x15786B, .5f)` sets a separate alpha value.
+`Color::Hex` accepts RGB, RGBA, RRGGBB and RRGGBBAA with an optional leading hash. Invalid text yields transparent black. Use `Color::TryHex` to report invalid user input. `Color::FromRGB(0x15786B, .5f)` sets a separate alpha value.
 
 ## 2. Set component and section defaults
 

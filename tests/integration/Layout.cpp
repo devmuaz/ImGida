@@ -2,6 +2,7 @@
 #include "support/Check.hpp"
 #include "support/Host.hpp"
 
+#include <ImGida/Alert.hpp>
 #include <ImGida/Button.hpp>
 #include <ImGida/Layout.hpp>
 #include <ImGida/Typography.hpp>
@@ -19,6 +20,11 @@ namespace ImGida::Tests {
         void LinearLayouts(Host& host) {
             host.Frame([] {
                 ThemeScope scope(LightTheme(), 1.5f);
+                const auto available = ImGui::GetContentRegionAvail();
+                Check(
+                    AvailableWidth() == available.x / 1.5f && AvailableHeight() == available.y / 1.5f,
+                    "available space is measured in logical pixels"
+                );
                 Rect first, second, nested, last;
                 Row({.gap = 8}, [&] {
                     (void)Button("first", "First");
@@ -147,7 +153,92 @@ namespace ImGida::Tests {
             host.io.DisplaySize.x = 600;
         }
 
+        void CenteredFlex(Host& host) {
+            Rect alert{}, button{};
+            int calls = 0;
+            const char* message = "Ready";
+            const Content body = [&] {
+                const auto status = [&] {
+                    ++calls;
+                    Alert("status", message, "");
+                    alert = LastRect();
+                };
+                const auto close = [&] {
+                    ++calls;
+                    (void)Button("close", "Close");
+                    button = LastRect();
+                };
+                Flex(
+                    "footer", {{.content = status}, {.width = 80, .content = close}},
+                    {.gap = 12, .minWidth = 180, .centerVertically = true}
+                );
+            };
+            const auto settle = [&] {
+                for (int i = 0; i < 6; ++i) {
+                    calls = 0;
+                    host.Frame(body);
+                    Check(calls == 2, "centering calls each slot once");
+                }
+                Check(
+                    std::abs(alert.Center().y - button.Center().y) <= .5f,
+                    "a button is vertically centered beside a status message"
+                );
+            };
+            settle();
+            const auto initial = button.min.y;
+            message = "First line\nSecond line\nThird line";
+            settle();
+            Check(button.min.y > initial, "a taller neighbor moves the button down");
+            message = "Ready";
+            settle();
+            Check(button.min.y == initial, "the centered row shrinks back to its original height");
+            host.io.DisplaySize.x = 240;
+            host.Frame(body);
+            Check(button.min.y == alert.max.y + 12, "stacked slots get the configured gap only");
+            host.io.DisplaySize.x = 600;
+        }
+
         void TypographyAndLinks(Host& host) {
+            host.Frame([] {
+                auto palette = LightTheme();
+                palette.typography.body.size = 14;
+                ThemeScope theme(palette, 1.5f);
+                int calls = 0;
+                const TypographyOptions options{.style = {.padding = Padding{4, 2}, .fontSize = 16},
+                                                .render = [&](const RenderContext&) { ++calls; }};
+                const float width = TextWidth("Value##literal", options);
+                Check(calls == 0 && TextWidth("Value", {.width = 90}) == 90, "text measurement is passive");
+                Text("Value##literal", options);
+                Check(
+                    calls == 1 && std::abs(LastRect().Width() - width * 1.5f) <= 1,
+                    "text width matches scaled literal labels including padding"
+                );
+                const auto& vertices = ImGui::GetWindowDrawList()->VtxBuffer;
+                const int start = vertices.Size;
+                Property("Load", "25%", {.style = {.width = 210}});
+                const auto row = LastRect();
+                Check(row.Width() == 315 && row.Height() == 30, "a short property uses one scaled line");
+                float labelRight = row.min.x, valueLeft = row.max.x;
+                for (int i = start; i < vertices.Size; ++i) {
+                    const auto& v = vertices[i];
+                    if (v.col == ImGui::GetColorU32(LightTheme().mutedText))
+                        labelRight = std::max(labelRight, v.pos.x);
+                    if (v.col == ImGui::GetColorU32(LightTheme().text))
+                        valueLeft = std::min(valueLeft, v.pos.x);
+                }
+                Check(
+                    labelRight > row.min.x && valueLeft < row.max.x && labelRight < row.Center().x &&
+                        valueLeft > row.Center().x,
+                    "the label and value occupy opposite edges"
+                );
+                Property("Load", "25%", {.stacked = true});
+                Check(LastRect().Height() == 60, "a forced stack puts the label above its value");
+                Property("Memory usage", "12345678901234567890", {.style = {.width = 80}});
+                Check(
+                    LastRect().Height() > 60 && LastRect().Width() == 120,
+                    "narrow properties wrap long values"
+                );
+            });
             host.Frame([] {
                 Text("Name##literal");
                 Check(
@@ -305,6 +396,147 @@ namespace ImGida::Tests {
             ImGui::GetStyle().FontScaleDpi = 1;
         }
 
+        void ScrollTargets(Host& host) {
+            bool reveal = true, reset = false;
+            float scroll = 0, center = 0;
+            const Content body = [&] {
+                ScrollArea(
+                    "results",
+                    [&] {
+                        scroll = ImGui::GetScrollY();
+                        ImGui::Dummy({8, 160});
+                        ImGui::Dummy({8, 16});
+                        center = LastRect().Center().y - ImGui::GetWindowPos().y;
+                        if (reveal)
+                            ScrollToItem();
+                        ImGui::Dummy({8, 160});
+                    },
+                    {.height = 80, .resetScroll = reset}
+                );
+            };
+            host.Frame(body);
+            reveal = false;
+            host.Frame(body);
+            Check(scroll > 0 && center == 40, "scroll area reveals the requested item in the center");
+            reset = true;
+            host.Frame(body);
+            Check(scroll == 0, "scroll area resets before submitting new results");
+        }
+
+        void WorkArea(Host& host) {
+            const auto original = host.io.DisplaySize;
+            int calls = 0, shortcuts = 0;
+            const auto frame = [&] {
+                Workspace("test", [&] {
+                    shortcuts += WorkspaceShortcut(ImGuiKey_Slash);
+                    const auto* viewport = ImGui::GetMainViewport();
+                    const auto origin = ImGui::GetCursorScreenPos();
+                    const auto extent = ImGui::GetContentRegionAvail();
+                    Check(
+                        origin.x == viewport->WorkPos.x && origin.y == viewport->WorkPos.y,
+                        "workspace starts at the work area"
+                    );
+                    Check(
+                        extent.x == viewport->WorkSize.x && extent.y == viewport->WorkSize.y,
+                        "workspace fills the work area without padding"
+                    );
+                    ++calls;
+                });
+            };
+            host.Frame(frame);
+            host.io.DisplaySize = {410, 325};
+            host.Frame(frame);
+            Check(calls == 2, "workspace follows viewport resizing");
+            host.io.DisplaySize = original;
+            host.Key(ImGuiKey_Slash, frame);
+            Check(shortcuts == 1, "workspace routes an idle shortcut");
+            const auto popup = [&] {
+                ImGui::OpenPopup("block");
+                if (ImGui::BeginPopup("block"))
+                    ImGui::EndPopup();
+                frame();
+            };
+            host.Frame(popup);
+            host.Key(ImGuiKey_Slash, popup);
+            Check(shortcuts == 1, "workspace leaves shortcuts to open popups");
+        }
+
+        void CenteredSurfaces(Host& host) {
+            const auto original = host.io.DisplaySize;
+            float height = 60, scale = 1.5f;
+            int calls = 0;
+            Rect bounds;
+            float scroll = 0, offset = 0;
+            bool scrollToEnd = false, parentScrolls = false;
+            const auto show = [&] {
+                ThemeScope scope(LightTheme(), scale);
+                const auto origin = ImGui::GetCursorScreenPos();
+                const auto room = ImGui::GetContentRegionAvail();
+                const float margin = 12 * scale;
+                const int before = calls;
+                Card(
+                    "center",
+                    [&] {
+                        ++calls;
+                        scroll = ImGui::GetScrollMaxY();
+                        offset = ImGui::GetScrollY();
+                        Spacer(height);
+                        if (scrollToEnd)
+                            ImGui::SetScrollY(scroll);
+                    },
+                    {.width = 300, .padding = {10, 10}, .centered = true, .margin = 12}
+                );
+                bounds = LastRect();
+                parentScrolls = ImGui::GetScrollMaxX() > 0 || ImGui::GetScrollMaxY() > 0;
+                Check(calls == before + 1, "centered surfaces measure without replaying content");
+                Check(
+                    std::abs(bounds.min.x + bounds.max.x - 2 * origin.x - room.x) <= 2 &&
+                        std::abs(bounds.min.y + bounds.max.y - 2 * origin.y - room.y) <= 2,
+                    "centered card stays centered during measurement and updates"
+                );
+                Check(
+                    bounds.Width() == std::floor(std::min(300 * scale, room.x - 2 * margin)) &&
+                        bounds.Height() <= room.y - 2 * margin,
+                    "centered card respects scaled margins"
+                );
+            };
+            const auto settle = [&] {
+                // Parent scroll ranges are based on the previous frame, even across resizes.
+                host.Frame(show);
+                host.Frame(show);
+                Check(!parentScrolls, "a centered card never scrolls the parent");
+                const auto settled = bounds;
+                host.Frame(show);
+                Check(
+                    bounds.min.y == settled.min.y && bounds.max.y == settled.max.y &&
+                        bounds.min.x == settled.min.x && bounds.max.x == settled.max.x,
+                    "centered bounds settle after measuring content"
+                );
+            };
+            host.io.DisplaySize = {337, 263};
+            settle();
+            Check(bounds.Height() == 120 && scroll == 0, "centered card fits short content");
+            host.io.DisplaySize = original;
+            height = 2000;
+            scrollToEnd = true;
+            settle();
+            Check(scroll > 0 && offset == scroll, "overflow scrolls within the centered surface");
+            scrollToEnd = false;
+            height = 60;
+            settle();
+            Check(
+                bounds.Height() == 120 && scroll == 0 && offset == 0,
+                "shrinking content recenters and discards the old scroll offset"
+            );
+            scale = 2;
+            host.io.DisplaySize = {321, 223};
+            settle();
+            Check(bounds.Height() == 159 && scroll > 0, "a DPI change constrains the centered card");
+            host.io.DisplaySize = original;
+            settle();
+            Check(bounds.Height() == 160 && scroll == 0, "a taller viewport restores the natural height");
+        }
+
         void Surfaces(Host& host) {
             int calls = 0;
             const Content content = [&] {
@@ -331,7 +563,7 @@ namespace ImGida::Tests {
 
             bool open = false;
             ImGuiID key = 0;
-            const auto window = [&](std::string_view title) {
+            const auto window = [&](std::string_view title, bool native = false) {
                 host.Frame([&] {
                     Window(
                         "editor",
@@ -340,8 +572,18 @@ namespace ImGida::Tests {
                             const auto id = ImGui::GetID("inside");
                             Check(!key || key == id, "changing a title preserves window identity");
                             key = id;
+                            if (native)
+                                Check(
+                                    ImGui::GetColorU32(ImGuiCol_TitleBgActive) ==
+                                        ImGui::GetColorU32(ImGuiCol_WindowBg),
+                                    "native tab captions use the window background"
+                                );
                         },
-                        {.title = title, .size = {240, 160}, .open = &open, .saveState = false}
+                        {.title = title,
+                         .size = {240, 160},
+                         .open = &open,
+                         .saveState = false,
+                         .nativeTitleBar = native}
                     );
                 });
             };
@@ -350,7 +592,8 @@ namespace ImGida::Tests {
             open = true;
             window("Draft");
             window("Edited");
-            Check(calls == 7, "an open window submits once per frame");
+            window("Docked", true);
+            Check(calls == 8, "an open window submits once per frame");
         }
     } // namespace
 
@@ -358,10 +601,14 @@ namespace ImGida::Tests {
         Host host;
         LinearLayouts(host);
         ResponsiveLayouts(host);
+        CenteredFlex(host);
         TypographyAndLinks(host);
         NestedTypography(host);
         Surfaces(host);
+        CenteredSurfaces(host);
+        ScrollTargets(host);
         TitleControls(host, LightTheme(), 1, ImGuiDir_Left);
         TitleControls(host, DarkTheme(), 2, ImGuiDir_Right);
+        WorkArea(host);
     }
 } // namespace ImGida::Tests

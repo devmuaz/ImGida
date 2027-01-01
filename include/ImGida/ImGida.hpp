@@ -43,6 +43,7 @@
 #include <ImGida/Select.hpp>
 #include <ImGida/Separator.hpp>
 #include <ImGida/Spinner.hpp>
+#include <ImGida/Steps.hpp>
 #include <ImGida/Switch.hpp>
 #include <ImGida/Table.hpp>
 #include <ImGida/Tabs.hpp>

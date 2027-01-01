@@ -13,10 +13,8 @@ void SplitterHorizontal() {
     constexpr float initialWidth = 210, thickness = 8;
     static float width = initialWidth;
     static bool draft = false;
-    auto folders = [&](const Draw& surface) {
-        SidebarBackground(
-            surface, colors.sidebar, thickness / 2, theme.metrics.borderWidth, theme.metrics.radius
-        );
+    const bool previous = draft;
+    auto folders = [] {
         Stack({.gap = 2}, [] {
             if (SidebarItem("inbox", "Inbox", !draft, Lucide::ImGui::Inbox))
                 draft = false;
@@ -36,18 +34,21 @@ void SplitterHorizontal() {
     Card(
         "mail",
         [&] {
-            const Draw surface;
             (void)Splitter(
-                "folders", width, [&] { folders(surface); }, messages,
+                "folders", width, folders, messages,
                 {.height = 100,
                  .minFirst = 116,
                  .minSecond = 184,
                  .thickness = thickness,
                  .resetSize = initialWidth,
-                 .style = colors.Divider({10, 17})}
+                 .style = colors.Divider({10, 17}),
+                 .first = {.background = colors.sidebar,
+                           .radius = theme.metrics.radius,
+                           .corners = ImDrawFlags_RoundCornersLeft},
+                 .second = {.resetScroll = [&] { return previous != draft; }}}
             );
         },
-        {.padding = {0, 0},
+        {.padding = {1, 1},
          .style = {.background = colors.dark ? theme.canvas : theme.surface, .border = colors.rule}}
     );
 }

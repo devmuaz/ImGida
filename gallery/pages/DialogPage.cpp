@@ -9,7 +9,9 @@ namespace Gallery {
             {"No Close Button",
              "Hide the corner button. Press Escape or click outside to dismiss the dialog.",
              Samples::DialogNoCloseButton},
-            {"Sticky Footer", "Keep actions visible while the content scrolls.", Samples::DialogStickyFooter},
+            {"Sticky Footer",
+             "Drag the header to move the dialog. The footer stays visible while the body scrolls.",
+             Samples::DialogStickyFooter},
             {"Scrollable Content", "Scroll long content while the header stays in view.",
              Samples::DialogScrollableContent},
         };
@@ -26,6 +28,12 @@ namespace Gallery {
              "Positive values give the body a scroll region in logical pixels."},
             {"footer", "Content", "{}", "Draw actions below the body, outside the scroll region."},
             {"footerAlign", "DialogFooterAlign", "End", "Use Start for left-aligned actions."},
+            {"height", "float", "0",
+             "Set the total height, including the header and footer. Overrides scrollHeight."},
+            {"movable", "bool", "false", "Drag the header within the viewport."},
+            {"dismissOnBackdrop", "bool", "true", "Allow an outside click to close the dialog."},
+            {"bodyPadding", "Padding", "{16, 16}", "Use zero for edge-to-edge content."},
+            {"showHeaderSeparator", "bool", "false", "Draw a divider below the header."},
         };
     } // namespace
 
@@ -40,7 +48,8 @@ namespace Gallery {
             "bool& open, const Content& body, const DialogOptions& options);\n"
             "void DialogParagraph(std::string_view text);\n"
             "void DialogFooter(const Content& actions);",
-            "Submit Dialog every frame. Escape, the corner button and backdrop clicks clear open. "
+            "Submit Dialog every frame. By default, Escape, the corner button and backdrop clicks clear "
+            "open. "
             "Use DialogFooter at the end of a simple body or set DialogOptions::footer to keep actions "
             "outside a scrolling body.",
             parameters,

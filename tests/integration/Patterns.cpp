@@ -2,12 +2,17 @@
 #include "support/Check.hpp"
 #include "support/Host.hpp"
 
+#include <ImGida/Button.hpp>
 #include <ImGida/Disclosure.hpp>
 #include <ImGida/Feedback.hpp>
 #include <ImGida/Forms.hpp>
 #include <ImGida/Input.hpp>
+#include <ImGida/InputGroup.hpp>
+#include <ImGida/Layout.hpp>
 #include <ImGida/Navigation.hpp>
 #include <ImGida/Splitter.hpp>
+
+#include <cmath>
 
 namespace ImGida::Tests {
     namespace {
@@ -83,9 +88,19 @@ namespace ImGida::Tests {
             Host host;
             std::string query;
             int edits = 0;
+            int submissions = 0;
             ImVec2 clear{};
+            const auto submit = [&] {
+                ++submissions;
+            };
             const Content body = [&] {
-                edits += SearchField("search", query, {.width = 240});
+                const bool invalid = query == "ab";
+                edits += SearchField("search", query, {.width = 240, .invalid = invalid, .onSubmit = submit});
+                bool errorBorder = false;
+                for (const auto& vertex : ImGui::GetWindowDrawList()->VtxBuffer)
+                    if (vertex.col == ImGui::GetColorU32(CurrentTheme().destructive))
+                        errorBorder = true;
+                Check(errorBorder == invalid, "search reports validation without changing the query");
                 const auto end = ImGui::GetItemRectMax();
                 clear = {end.x - 16, end.y - 16};
             };
@@ -103,6 +118,11 @@ namespace ImGida::Tests {
             host.io.AddInputCharactersUTF8("c");
             host.Frame(body);
             Check(query == "c", "editor regains focus after clearing");
+            host.Key(ImGuiKey_Enter, body);
+            Check(submissions == 1 && edits == 4 && query == "c", "Enter submits once without editing");
+            host.Click({60, 24}, body);
+            host.Key(ImGuiKey_KeypadEnter, body);
+            Check(submissions == 2 && edits == 4, "keypad Enter submits the focused search field");
         }
 
         void Numeric() {
@@ -168,6 +188,37 @@ namespace ImGida::Tests {
             host.Frame(body);
         }
 
+        void GroupedFormRow(float scale) {
+            Host host;
+            host.io.DisplaySize = {660 * scale, 400 * scale};
+            ImGui::GetStyle().FontSizeBase = 14;
+            ImGui::GetStyle().FontScaleDpi = scale;
+            std::string value = "8080";
+            float inputY = 0, buttonY = 0;
+            const Content body = [&] {
+                ThemeScope theme(LightTheme(), scale);
+                FormRow(
+                    "endpoint", "Connection",
+                    [&] {
+                        Row({.gap = 8}, [&] {
+                            (void)InputGroup("port", value, {.width = 110});
+                            inputY = ImGui::GetItemRectMin().y;
+                            (void)Button("connect", "Connect");
+                            buttonY = ImGui::GetItemRectMin().y;
+                        });
+                    },
+                    {.description = "Choose an address.\nInclude a port number.", .controlWidth = 250}
+                );
+            };
+            host.Frame(body);
+            host.Frame(body);
+            const float top = inputY;
+            for (int i = 0; i < 8; ++i) {
+                host.Frame(body);
+                Check(inputY == top && buttonY == top, "grouped row controls stay on the same pixel");
+            }
+        }
+
         void Disclosure() {
             Host host;
             int current = 0;
@@ -204,6 +255,46 @@ namespace ImGida::Tests {
             Check(current == 1 && shown == 1 && changes == 1, "accordion changes the active index");
             host.Click(second, body);
             Check(current == -1 && changes == 2, "clicking the active heading collapses it");
+
+            bool first, other;
+            const char* title = "Files";
+            const Content remembered = [&] {
+                header = ImGui::GetCursorScreenPos();
+                first = other = false;
+                (void)Collapsible("folders", title, [&] { first = true; }, {.defaultOpen = true});
+                (void)Collapsible("other", title, [&] { other = true; }, {.defaultOpen = true});
+            };
+            host.Frame(remembered);
+            Check(first && other, "uncontrolled sections use the initial open state");
+            host.Click({header.x + 20, header.y + 14}, remembered);
+            title = "Fichiers";
+            host.Frame(remembered);
+            Check(!first && other, "each section remembers its state by ID when captions change");
+
+            bool expanded = true;
+            ImVec2 edge{};
+            const auto tree = [&] {
+                const auto start = ImGui::GetCursorScreenPos();
+                edge = {start.x + ImGui::GetContentRegionAvail().x - 14, start.y + 16};
+                bool submitted = false;
+                (void)Collapsible(
+                    "tree", "Network", expanded,
+                    [&] {
+                        submitted = true;
+                        Check(ImGui::GetCursorScreenPos().x > start.x, "tree bodies are indented");
+                        ImGui::TextUnformatted("Latency");
+                    },
+                    {.variant = CollapsibleVariant::Tree, .badge = "2"}
+                );
+                Check(submitted == expanded, "only expanded tree sections submit their children");
+                Check(ImGui::GetCursorScreenPos().x == start.x, "a tree restores its parent's indentation");
+            };
+            host.Frame(tree);
+            host.Click(edge, tree);
+            Check(!expanded, "the trailing tree count is part of the heading target");
+            host.Key(ImGuiKey_Tab, tree);
+            host.Key(ImGuiKey_Space, tree);
+            Check(expanded, "keyboard activation reopens a tree heading");
         }
 
         void Feedback() {
@@ -369,6 +460,74 @@ namespace ImGida::Tests {
             Check(inboxHits == 1 && hits == 1, "tab from divider goes directly to the first pane control");
         }
 
+        void PaneSurfaces(Orientation orientation) {
+            Host host;
+            constexpr float scale = 2, height = 200, thickness = 8;
+            constexpr auto first = Color::Hex("#123456"), second = Color::Hex("#789ABC");
+            float preferred = 90, firstScroll = 0, secondScroll = 0;
+            bool navigate = false, reset = false;
+            const bool horizontal = orientation == Orientation::Horizontal;
+            const Content body = [&] {
+                ThemeScope scope(LightTheme(), scale);
+                const auto origin = ImGui::GetCursorScreenPos();
+                const auto& vertices = ImGui::GetWindowDrawList()->VtxBuffer;
+                const int start = vertices.Size;
+                reset = false;
+                (void)Splitter(
+                    "styled", preferred,
+                    [&] {
+                        const auto pad = ImGui::GetCursorPos();
+                        Check(pad.x == 12 && pad.y == 16, "first pane inherits only the unspecified inset");
+                        reset = navigate;
+                        firstScroll = ImGui::GetScrollY();
+                        ImGui::Dummy({8, 800});
+                        ImGui::SetScrollY(40);
+                    },
+                    [&] {
+                        const auto pad = ImGui::GetCursorPos();
+                        Check(pad.x == 4 && pad.y == 0, "second pane can override both insets");
+                        secondScroll = ImGui::GetScrollY();
+                        ImGui::Dummy({8, 800});
+                        ImGui::SetScrollY(40);
+                    },
+                    {.orientation = orientation,
+                     .width = 244,
+                     .height = height,
+                     .thickness = thickness,
+                     .style = {.padding = Padding{10, 8}},
+                     .first = {.padding = {6, -1},
+                               .background = first,
+                               .radius = 12,
+                               .corners = ImDrawFlags_RoundCornersBottomLeft},
+                     .second = {
+                         .padding = {2, 0}, .background = second, .resetScroll = [&] { return reset; }}}
+                );
+                const float middle = (preferred + thickness / 2) * scale;
+                const float bottom = horizontal ? height * scale : middle;
+                bool square = false, rounded = true, firstEdge = false, secondEdge = false;
+                for (int i = start; i < vertices.Size; ++i) {
+                    const auto& v = vertices[i];
+                    const float x = v.pos.x - origin.x, y = v.pos.y - origin.y;
+                    const float along = horizontal ? x : y;
+                    const bool atDivider = std::abs(along - middle) < 1;
+                    if (v.col == ImGui::GetColorU32(first)) {
+                        firstEdge |= atDivider;
+                        square |= x < 1 && y < 1;
+                        rounded &= x > 1 || y < bottom - 1;
+                    } else if (v.col == ImGui::GetColorU32(second))
+                        secondEdge |= atDivider;
+                }
+                Check(square && rounded, "only the chosen corner is rounded");
+                Check(firstEdge && secondEdge, "both backgrounds reach the center of the grip");
+            };
+            host.Frame(body);
+            host.Frame(body);
+            Check(firstScroll == 40 && secondScroll == 40, "both panes scroll independently");
+            navigate = true;
+            host.Frame(body);
+            Check(firstScroll == 40 && secondScroll == 0, "navigation resets only the next pane immediately");
+        }
+
         void Divider(Orientation orientation) {
             Host host;
             constexpr float scale = 2;
@@ -411,6 +570,60 @@ namespace ImGida::Tests {
             host.Click(point, body);
             host.Click(point, body);
             Check(changes == 1 && preferred == 112, "disabled divider ignores double click");
+        }
+
+        void AnchoredPanes() {
+            Host host;
+            float size = 80;
+            SplitterOptions options{.orientation = Orientation::Vertical,
+                                    .width = 240,
+                                    .height = 200,
+                                    .resetSize = 100,
+                                    .anchorSecond = true};
+            int first = 0, second = 0;
+            ImGuiID firstID = 0, secondID = 0;
+            ImVec2 point{};
+            const Content body = [&] {
+                auto record = [](ImGuiID& id, int& calls, float height) {
+                    const auto key = ImGui::GetID("control");
+                    Check(!id || id == key, "solo and split views keep pane identity");
+                    id = key;
+                    ++calls;
+                    Check(ImGui::GetWindowHeight() == height, "anchored pane keeps its logical extent");
+                };
+                const bool both = options.view == SplitterView::Both;
+                const auto origin = ImGui::GetCursorScreenPos();
+                (void)Splitter(
+                    "anchored", size,
+                    [&] {
+                        record(
+                            firstID, first, both ? options.height - options.thickness - size : options.height
+                        );
+                    },
+                    [&] {
+                        record(secondID, second, both ? size : options.height);
+                        point = {origin.x + 40, ImGui::GetWindowPos().y - 4};
+                    },
+                    options
+                );
+            };
+            host.Frame(body);
+            options.height = 280;
+            host.Frame(body);
+            options.view = SplitterView::First;
+            host.Frame(body);
+            options.view = SplitterView::Second;
+            host.Frame(body);
+            Check(
+                first == 3 && second == 3 && size == 80, "solo views skip hidden content and preserve size"
+            );
+            options.view = SplitterView::Both;
+            host.Frame(body);
+            host.Click(point, body);
+            host.Click(point, body);
+            Check(size == 100, "double-click restores the second pane size");
+            host.Key(ImGuiKey_DownArrow, body);
+            Check(size == 92, "moving the divider down reduces the second pane");
         }
 
         void Panes() {
@@ -466,13 +679,18 @@ namespace ImGida::Tests {
         Search();
         Numeric();
         ResponsiveRow();
+        GroupedFormRow(1);
+        GroupedFormRow(1.5f);
         Disclosure();
         Feedback();
         ScaledStyles();
         PaneNavigation(LightTheme(), 1);
         PaneNavigation(DarkTheme(), 2);
+        PaneSurfaces(Orientation::Horizontal);
+        PaneSurfaces(Orientation::Vertical);
         Divider(Orientation::Horizontal);
         Divider(Orientation::Vertical);
+        AnchoredPanes();
         Panes();
     }
 } // namespace ImGida::Tests

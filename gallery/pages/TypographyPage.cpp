@@ -25,6 +25,8 @@ namespace Gallery {
             {"lineHeight", "float", "0", "Baseline spacing in logical pixels. Zero follows the font."},
             {"style", "Style", "{}", "Customize the font, size, colors, padding and border."},
             {"render", "Renderer", "{}", "Replace painting for a visible text block."},
+            {"stacked", "bool", "false",
+             "Always put the property value below the label. By default it stacks when needed."},
         };
     } // namespace
 
@@ -41,6 +43,9 @@ namespace Gallery {
             "    void Code(std::string_view text, const TypographyOptions& options = {});\n"
             "    bool Link(std::string_view id, std::string_view text, const TypographyOptions& options = "
             "{});\n"
+            "    float TextWidth(std::string_view text, const TypographyOptions& options = {});\n"
+            "    void Property(std::string_view label, std::string_view value, const PropertyOptions& "
+            "options = {});\n"
             "}",
             "Link returns true on activation. The application chooses the action.",
             parameters,

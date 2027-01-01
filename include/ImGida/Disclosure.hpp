@@ -5,10 +5,21 @@
 #include <initializer_list>
 
 namespace ImGida {
+    enum class CollapsibleVariant {
+        Default,
+        /// Leading disclosure arrow, optional icon and an indented body with a guide.
+        Tree
+    };
+
     struct CollapsibleOptions {
         bool disabled = false;
         Icon icon = nullptr;
         Style style{};
+        /// Initial state for the overload that remembers it by ID.
+        bool defaultOpen = false;
+        CollapsibleVariant variant = CollapsibleVariant::Default;
+        /// Short count displayed on the trailing edge of a tree heading.
+        std::string_view badge{};
     };
 
     /// Draw a disclosure header with a caller-owned open state. An open body runs once
@@ -17,6 +28,15 @@ namespace ImGida {
         std::string_view id,
         std::string_view title,
         bool& open,
+        const Content& body,
+        const CollapsibleOptions& options = {}
+    );
+
+    /// Keep the expanded state in the current window, scoped to the stable ID.
+    /// The title can be translated or changed without resetting the section.
+    [[nodiscard]] bool Collapsible(
+        std::string_view id,
+        std::string_view title,
         const Content& body,
         const CollapsibleOptions& options = {}
     );

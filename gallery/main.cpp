@@ -5,7 +5,6 @@
 #include "Photos.hpp"
 #include "Catalog.hpp"
 #include "GalleryStyle.hpp"
-#include "SidebarItem.hpp"
 
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_opengl3.h>
@@ -57,9 +56,7 @@ namespace {
             const bool narrow = ImGui::GetContentRegionAvail().x < 760 * scale;
             const float thickness = narrow ? 1.f : 8.f;
             float barHeight = 59;
-            const ImGida::Draw background;
             const auto navigation = [&] {
-                SidebarBackground(background, colors.split.sidebar, narrow ? 0 : thickness / 2);
                 ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 0);
                 state.catalog.Navigation(theme, scale, narrow, state.darkMode);
                 ImGui::PopStyleVar();
@@ -77,7 +74,8 @@ namespace {
                  .thickness = thickness,
                  .resetSize = sidebarWidth,
                  .disabled = narrow,
-                 .style = colors.split.Divider()}
+                 .style = colors.split.Divider(),
+                 .first = {.background = colors.split.sidebar}}
             );
         }
         ImGui::End();

@@ -20,7 +20,11 @@ namespace Gallery {
             {"step", "double", "1", "A positive value enables step buttons when they fit."},
             {"description", "std::string_view", "Empty", "Optional text under the title."},
             {"controlWidth", "float", "160", "Reserve a trailing column. Zero always stacks."},
+            {"measureControl", "std::function<float()>", "Empty",
+             "Measure a preferred width under the row font before placing the control."},
             {"minLabelWidth", "float", "160", "Stack the row when the label has less room."},
+            {"onSubmit", "Content", "{}", "Handle Enter separately from edits to the text."},
+            {"invalid", "bool", "false", "Show the validation border on a search field or number input."},
         };
     } // namespace
 

@@ -42,6 +42,9 @@ namespace ImGida {
 
         /// Override the active theme and enclosing style scopes for this instance.
         Style style{};
+
+        /// Fill the available row and wrap a checkbox or switch label. All lines toggle the control.
+        bool wrapLabel = false;
     };
 
 } // namespace ImGida

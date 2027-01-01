@@ -67,8 +67,8 @@ namespace ImGida {
         Theme theme = dark ? DarkTheme() : LightTheme();
         auto& m = theme.metrics;
         const auto primary = [&](unsigned lightColor, unsigned darkColor) {
-            const Color base = Color::RGB(dark ? darkColor : lightColor);
-            const Color ink = Color::RGB(dark ? 0x090D13 : 0xFFFFFF);
+            const Color base = Color::FromRGB(dark ? darkColor : lightColor);
+            const Color ink = Color::FromRGB(dark ? 0x090D13 : 0xFFFFFF);
             theme.accent = {{base, ink}, base.Mix(ink, .10f), base.Mix(ink, .22f)};
             theme.inputFocusBorder = theme.focus = base;
         };
@@ -95,11 +95,11 @@ namespace ImGida {
             m.standard = {40, 16, 6};
             m.gap = 10;
             theme.spacing = {6, 12, 24};
-            theme.canvas = Color::RGB(dark ? 0x201B30 : 0xF6F3FF);
-            theme.surface = Color::RGB(dark ? 0x2B233F : 0xFFFFFF);
+            theme.canvas = Color::FromRGB(dark ? 0x201B30 : 0xF6F3FF);
+            theme.surface = Color::FromRGB(dark ? 0x2B233F : 0xFFFFFF);
             theme.inputFill = theme.surface;
-            theme.border = theme.inputBorder = Color::RGB(dark ? 0x534568 : 0xDAD1F4);
-            theme.menuHighlight = Color::RGB(dark ? 0x473660 : 0xEFE8FF);
+            theme.border = theme.inputBorder = Color::FromRGB(dark ? 0x534568 : 0xDAD1F4);
+            theme.menuHighlight = Color::FromRGB(dark ? 0x473660 : 0xEFE8FF);
             primary(0x7141CC, 0xC7ABFF);
             break;
         case Preset::Minimal:
@@ -114,16 +114,17 @@ namespace ImGida {
         case Preset::Industrial:
             m.radius = m.popupRadius = m.checkboxRadius = 0;
             m.borderWidth = 2;
-            theme.canvas = Color::RGB(dark ? 0x16191C : 0xF2F3F4);
-            theme.inputFill = theme.surface = Color::RGB(dark ? 0x252B30 : 0xFFFFFF);
-            theme.inputBorder = theme.border = Color::RGB(dark ? 0x82919F : 0x434A50);
+            theme.canvas = Color::FromRGB(dark ? 0x16191C : 0xF2F3F4);
+            theme.inputFill = theme.surface = Color::FromRGB(dark ? 0x252B30 : 0xFFFFFF);
+            theme.inputBorder = theme.border = Color::FromRGB(dark ? 0x82919F : 0x434A50);
             m.standard = {36, 12, 6};
             primary(0xAE4300, 0xFFAD52);
             break;
         case Preset::HighContrast:
-            theme.canvas = theme.surface = theme.inputFill = Color::RGB(dark ? 0 : 0xFFFFFF);
-            theme.text = theme.border = theme.inputBorder = theme.mutedText = Color::RGB(dark ? 0xFFFFFF : 0);
-            theme.menuHighlight = Color::RGB(dark ? 0x303D65 : 0xCCDFFF);
+            theme.canvas = theme.surface = theme.inputFill = Color::FromRGB(dark ? 0 : 0xFFFFFF);
+            theme.text = theme.border = theme.inputBorder = theme.mutedText =
+                Color::FromRGB(dark ? 0xFFFFFF : 0);
+            theme.menuHighlight = Color::FromRGB(dark ? 0x303D65 : 0xCCDFFF);
             m.borderWidth = 2;
             m.standard = {40, 14, 7};
             m.radius = 4;

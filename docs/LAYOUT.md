@@ -4,6 +4,31 @@ Submit the interface once per frame, after the host starts its Dear ImGui frame.
 `<ImGida/ImGida.hpp>` or use the individual headers below. All dimensions, gaps and font sizes
 are logical pixels. The current `ThemeScope` supplies the scale.
 
+## Fill the work area
+
+Submit `MainMenubar` first when using an application menu. `Workspace` uses the remaining
+viewport on every frame. It has no outer padding or scrollbars. Use a `Splitter` or
+`ScrollArea` for independently scrollable content. `WorkspaceShortcut` yields to open
+popups and active text editors.
+
+```cpp
+#include <ImGida/Splitter.hpp>
+#include <ImGida/Window.hpp>
+
+void ShowWorkspace(float& inspectorWidth, bool& showInspector,
+                   const ImGida::Content& list, const ImGida::Content& inspector) {
+    using namespace ImGida;
+    Workspace("devices", [&] {
+        if (WorkspaceShortcut(ImGuiMod_Ctrl | ImGuiKey_I))
+            showInspector = !showInspector;
+        (void)Splitter("split", inspectorWidth, list, inspector,
+                       {.minFirst = 280, .minSecond = 220, .resetSize = 300,
+                        .anchorSecond = true,
+                        .view = showInspector ? SplitterView::Both : SplitterView::First});
+    });
+}
+```
+
 ## Compose a window
 
 Pass callbacks to describe the contents. Each callback runs at most once per call. Closed or
@@ -41,7 +66,11 @@ flag. Omit the pointer to leave visibility entirely under application control. A
 window uses `size` on first use. A movable window likewise uses `position` as an initial
 offset from the main viewport's work area. Set `saveState = false` to skip geometry persistence.
 
+For docked windows, use `.nativeTitleBar = true` to let Dear ImGui manage the tab caption and its controls. The window and native title use the same canvas color.
+
 ## Choose a layout
+
+`AvailableWidth()` and `AvailableHeight()` return the remaining space in logical pixels. The values can be passed directly to component sizes without applying a scale factor.
 
 | Function | Behavior |
 | --- | --- |
@@ -82,13 +111,26 @@ void Activity() {
 
 Each flex slot gets its own ID scope by index. Leave a slot's `content` empty to insert flexible
 space. If the fixed slots and gaps leave too little room for the smallest growing slot,
-`Flex` stacks the content vertically and skips empty slots.
+`Flex` stacks the content vertically and skips empty slots. Use `.centerVertically = true`
+to align controls of different heights, such as an alert and a button. The tallest slot sets
+the row height for alignment on the next frame. Each callback still runs once per frame.
 
 ## Group and scroll content
 
 `Container` provides a transparent region. `Panel` adds a surface and medium padding.
 `Card` adds an outline and large padding. These regions fit their contents vertically by
 default and fill the available width. Use `padding`, `gap` and `style` to change their appearance.
+
+Use `.centered = true` on a container to center it within the remaining space. An optional
+`margin` sets the minimum clearance from each edge. The width and height shrink to fit
+and overflow scrolls inside the region. The callback runs once per visible frame.
+
+```cpp
+Card("setup", [] {
+    Heading("Welcome");
+    Paragraph("Choose a project to get started.");
+}, {.width = 480, .centered = true, .margin = 24});
+```
 
 `ScrollArea` and `ChildWindow` fill the remaining space on each unspecified axis. Set a positive
 height to leave room for controls underneath. Each of these five regions has its own clipping
@@ -112,7 +154,11 @@ void RecentFiles(std::span<const std::string_view> names) {
 }
 ```
 
+Pass `.resetScroll = changed` to `ScrollArea` to return to the first result on the frame a filter changes. To reveal a selected result on opening, call `ScrollToItem()` immediately after drawing that row. Pass `0` to align it at the top or `1` for the bottom. The default centers the item.
+
 ## Set type and handle links
+
+`TextWidth(text, options)` measures a single text item before wrapping. `Property("Memory", "256 MB")` aligns the value to the right and stacks the pair when space is tight. Use `.stacked = true` to keep the value below the label at every width.
 
 `Heading`, `Text`, `Paragraph`, `Caption`, `Code` and `Link` display literal UTF-8 text.
 Set fonts and sizes in `theme.typography` or override them on a single block. To display fixed-width

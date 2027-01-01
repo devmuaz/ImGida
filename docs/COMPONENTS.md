@@ -1,6 +1,6 @@
 # ImGida component status
 
-Browse 296 examples across 48 topics, including the original controls and the new layout, typography, navigation and customization APIs. The gallery runs locally, including its fonts and attachment previews.
+Browse 298 examples across 48 topics, including the original controls and the new layout, typography, navigation and customization APIs. The gallery runs locally, including its fonts and attachment previews.
 
 ## Integration contract
 
@@ -71,7 +71,7 @@ Each component links to its public header. The examples column links to the rend
 | [Hover Card](../include/ImGida/HoverCard.hpp)       | Delayed pointer hover or keyboard focus reveals a preview. A short grace period lets the pointer enter the card. Escape dismisses it until a fresh hover or focus. [Three examples](#hover-card)                                                                                                                                                                    | [Previews](USAGE.md#use-hover-card) · [Source](../gallery/examples/hover_card)       |
 | [Input OTP](../include/ImGida/InputOTP.hpp)         | One editor with 1–32 slots, ASCII filters, repeated separators, custom sizing, selection, clipboard, caret, invalid and disabled states.                                                                                                                                                                                                                            | [Previews](USAGE.md#use-input-otp) · [Source](../gallery/examples/input_otp)         |
 | [Label](../include/ImGida/Label.hpp)                | Literal wrapping UTF-8 text, disabled treatment, click result for host-defined focus association.                                                                                                                                                                                                                                                                   | [Previews](USAGE.md#use-label) · [Source](../gallery/examples/label)                 |
-| [Progress](../include/ImGida/Progress.hpp)          | Four-pixel rounded track, clamped fraction, optional caption and right-aligned percentage. [Three examples](#progress).                                                                                                                                                                                                                                             | [Previews](USAGE.md#use-progress) · [Source](../gallery/examples/progress)           |
+| [Progress](../include/ImGida/Progress.hpp)          | Four-pixel rounded track, clamped fraction, optional caption and right-aligned percentage. [Four examples](#progress).                                                                                                                                                                                                                                             | [Previews](USAGE.md#use-progress) · [Source](../gallery/examples/progress)           |
 | [Separator](../include/ImGida/Separator.hpp)        | Horizontal or vertical rule in the theme border color. Thickness is one logical pixel. Length can be automatic or explicit.                                                                                                                                                                                                                                         | [Previews](USAGE.md#use-separator) · [Source](../gallery/examples/separator)         |
 | [Switch](../include/ImGida/Switch.hpp)              | Animated track, inline labels, disabled and invalid states. SwitchField supports wrapped descriptions, a trailing track and fully clickable choice cards.                                                                                                                                                                                                           | [Previews](USAGE.md#use-switch) · [Source](../gallery/examples/switch)               |
 | [Textarea](../include/ImGida/Textarea.hpp)          | Multiline UTF-8 editor with word wrap, vertical scrolling, fixed or draggable height, placeholder, validation, read-only and disabled states.                                                                                                                                                                                                                       | [Previews](USAGE.md#use-textarea) · [Source](../gallery/examples/textarea)           |
@@ -173,7 +173,7 @@ Search and Submit report activation locally. The examples send no requests. Focu
 
 ### Textarea
 
-[Five examples](../gallery/examples/textarea) start at 320 × 64 logical pixels and fit narrower columns. Each editable example keeps its own text and height. [Textarea usage](GUIDE.md#use-textarea)
+[Six examples](../gallery/examples/textarea) adapt to narrow columns. Each editable example keeps its own text and height. [Textarea usage](GUIDE.md#use-textarea)
 
 | Preview  | What to try                                                                                       |
 | -------- | ------------------------------------------------------------------------------------------------- |
@@ -182,6 +182,7 @@ Search and Submit report activation locally. The examples send no requests. Focu
 | Disabled | Try typing or dragging the dimmed grip. Both are disabled.                                        |
 | Invalid  | Enter non-whitespace text to clear the red label and border.                                      |
 | Button   | Use the full-width Send message action. The gallery counts activations locally and sends no data. |
+| Output   | Search the read-only output and press Enter to select a match.                                    |
 
 ### Input Group
 
@@ -397,6 +398,7 @@ The button and tooltip examples display shortcut hints. The search example binds
 | Overview                                | A 335 px bar shows 66% completion.                                                                                       |
 | Label                                   | A 384 px bar shows Upload progress and 56%. The caption shortens to fit beside the percentage.                           |
 | Controlled                              | Start at 50%. Drag the slider, click its track or use Left and Right to adjust the value one percentage point at a time. |
+| History                                 | Hover over the sparkline to read individual CPU samples. The property above it shows the latest value.                   |
 
 ### Table
 

@@ -76,7 +76,10 @@ namespace ImGida {
         Accordion,
         Toast,
         Skeleton,
-        Splitter
+        Splitter,
+        Property,
+        Sparkline,
+        Steps
     };
 
     struct TextStyle {

@@ -179,7 +179,7 @@ namespace ImGida::Detail {
         const bool isSwitch = kind == ToggleKind::Switch;
         const FontScope face(label.empty() ? nullptr : theme.mediumFont);
         const Label text{label};
-        const float height = ControlHeight(metrics, scale);
+        float height = ControlHeight(metrics, scale);
         const float standard = theme.metrics.standard.height;
         const float glyphScale = scale * (standard > 0 ? metrics.height / standard : 1.f);
         const float side = theme.metrics.checkboxSize * glyphScale;
@@ -187,10 +187,16 @@ namespace ImGida::Detail {
         const float gap =
             text.Empty() ? 0.f : (isSwitch ? theme.metrics.switchGap : theme.metrics.checkboxGap) * scale;
         const float natural = std::ceil(glyph.width + gap + text.Width());
-        const float width = std::clamp(
-            CurrentStyle().width ? *CurrentStyle().width * scale : natural, 1.f,
-            std::max(1.f, ImGui::GetContentRegionAvail().x)
-        );
+        const float available = std::max(1.f, ImGui::GetContentRegionAvail().x);
+        const bool wrap = options.wrapLabel && !text.Empty();
+        const float preferred = wrap ? available : natural;
+        const float width =
+            std::clamp(CurrentStyle().width ? *CurrentStyle().width * scale : preferred, 1.f, available);
+        const float offset = glyph.width + gap;
+        const float line = std::round(ImGui::GetFontSize() * 1.4f);
+        const float textHeight = wrap ? TextBlock(label, width - offset, line, true).y : 0;
+        if (wrap)
+            height = std::max(height, textHeight + 2 * metrics.paddingY * scale);
 
         const ControlScope scope{id, theme.metrics.radius * scale, {}, options.disabled, 0.5f};
         const auto state = Submit(isSwitch ? "##ImGidaSwitch" : "##ImGidaCheckbox", {width, height}, options);
@@ -222,11 +228,14 @@ namespace ImGida::Detail {
                     top, {top.x + side * fit, top.y + side * fit}, glyphScale * fit, theme, value, state
                 );
         }
-        const float offset = glyph.width + gap;
-        DrawLabel(
-            text, {min.x + offset, min.y}, width - offset, height,
-            state.invalid ? theme.destructive : theme.text
-        );
+        const auto ink = state.invalid ? theme.destructive : theme.text;
+        if (wrap)
+            TextBlock(
+                label, width - offset, line, true, {min.x + offset, min.y + (height - textHeight) / 2},
+                ImGui::GetColorU32(ink)
+            );
+        else
+            DrawLabel(text, {min.x + offset, min.y}, width - offset, height, ink);
         return state.changed;
     }
 
@@ -269,13 +278,21 @@ namespace ImGida::Detail {
         // The helper starts below the track, so it needs less horizontal separation.
         const float helperWidth = std::max(0.f, column - gap / 2);
         const float line = std::round(ImGui::GetFontSize() * 1.5f);
-        const float header = std::max(track.height, std::round(ImGui::GetFontSize() * 20 / 14));
+        const float titleLine = std::round(ImGui::GetFontSize() * 20 / 14);
+        const bool wrap = options.control.wrapLabel && textWidth > 0 && !label.empty();
+        float titleHeight = titleLine;
+        if (wrap) {
+            FontScope face(theme.mediumFont);
+            titleHeight = TextBlock(label, textWidth, titleLine, true).y;
+        }
+        const float header = std::max(track.height, titleHeight);
         const bool hasDescription = !options.description.empty() && textWidth > 0;
         const float offset = header + (hasDescription ? 2 * scale : 0);
         const float body = (options.card || options.fullRow) && hasDescription
                                ? TextBlock(options.description, helperWidth, line, true).y
                                : 0;
-        const float height = 2 * padding + offset + body;
+        const float natural = 2 * padding + offset + body;
+        const float height = std::max(natural, CurrentStyle().height.value_or(0) * scale);
         const float rounding = theme.metrics.radius * scale;
         const ControlScope scope{id, rounding, {}, options.control.disabled, 0.5f};
 
@@ -307,7 +324,7 @@ namespace ImGida::Detail {
                     min, max, ImGui::GetColorU32(edge), rounding, 0, theme.metrics.borderWidth * scale
                 );
             }
-            const ImVec2 start{min.x + padding, min.y + padding};
+            const ImVec2 start{min.x + padding, min.y + padding + (height - natural) / 2};
             const float right = max.x - padding;
             if (radio) {
                 const float r = track.width / 2;
@@ -323,9 +340,14 @@ namespace ImGida::Detail {
             }
             {
                 FontScope face(theme.mediumFont);
-                DrawLabel(
-                    Label(label), start, textWidth, header, state.invalid ? theme.destructive : theme.text
-                );
+                const auto ink = state.invalid ? theme.destructive : theme.text;
+                if (wrap)
+                    TextBlock(
+                        label, textWidth, titleLine, true, {start.x, start.y + (header - titleHeight) / 2},
+                        ImGui::GetColorU32(ink)
+                    );
+                else
+                    DrawLabel(Label(label), start, textWidth, header, ink);
             }
             if ((options.card || options.fullRow) && hasDescription)
                 TextBlock(

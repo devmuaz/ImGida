@@ -19,6 +19,8 @@ namespace Gallery {
             {"resetSize", "Optional float", "Empty", "Double-click to restore this first pane size."},
             {"disabled", "bool", "false", "Lock the divider and keep both panes interactive."},
             {"render", "Renderer", "Empty", "Paint the divider inside its current bounds."},
+            {"options.first, options.second", "SplitterPaneOptions", "{}",
+             "Set padding, background, radius, corners and a scroll reset callback for each pane."},
             {"style", "Style", "{}", "Set padding inside both panes or override the divider colors."},
         };
     } // namespace

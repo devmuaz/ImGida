@@ -144,6 +144,9 @@ namespace ImGida::Detail {
         const float size = ImGui::GetFontSize();
         const char* line = text.data();
         const char* end = line + text.size();
+        const auto match = link && !link->label.empty() ? text.find(link->label) : std::string_view::npos;
+        const char* linkStart = match == std::string_view::npos ? end : line + match;
+        const char* linkEnd = linkStart == end ? end : linkStart + link->label.size();
         float height = 0, width = 0;
         const char* paragraph = std::find(line, end, '\n');
         while (line < end) {
@@ -164,13 +167,13 @@ namespace ImGida::Detail {
             if (color) {
                 const float offset = std::max(0.f, available - lineWidth) * alignment;
                 draw->AddText({pos.x + offset, pos.y + height + (lineHeight - size) / 2}, color, line, stop);
-                if (link && !link->label.empty() && link->size.x == 0) {
-                    const auto index = std::string_view(line, stop).find(link->label);
-                    if (index != std::string_view::npos) {
-                        const char* start = line + index;
-                        link->pos = {pos.x + offset + ImGui::CalcTextSize(line, start).x, pos.y + height};
-                        link->size = {ImGui::CalcTextSize(start, start + link->label.size()).x, lineHeight};
-                    }
+                if (link && stop > linkStart && line < linkEnd) {
+                    const char* start = std::max(line, linkStart);
+                    const float x = pos.x + offset + ImGui::CalcTextSize(line, start).x;
+                    const float y = pos.y + height;
+                    const float w = ImGui::CalcTextSize(start, std::min(stop, linkEnd)).x;
+                    if (w > 0)
+                        link->parts.push_back({{x, y}, {x + w, y + lineHeight}});
                 }
                 if (underline > 0 && lineWidth > 0) {
                     const float y = pos.y + height + lineHeight;
@@ -234,8 +237,10 @@ namespace ImGida::Detail {
         const float space = vertical ? rowHeight : ImGui::GetContentRegionAvail().x;
         const float last = storage->GetFloat(id, vertical ? ImGui::GetFontSize() : space);
         const float offset = std::max(0.f, (space - last) / 2);
+        // ImGui snaps subsequent lines to pixels. Snap the first line too so the
+        // measured height can't vary with the previous frame's fractional offset.
         if (vertical)
-            ImGui::SetCursorPosY(ImGui::GetCursorPosY() + offset);
+            ImGui::SetCursorPosY(std::round(ImGui::GetCursorPosY() + offset));
         else
             ImGui::SetCursorPosX(ImGui::GetCursorPosX() + offset);
         ImGui::BeginGroup();
@@ -252,7 +257,8 @@ namespace ImGida::Detail {
         ImVec2 padding,
         const Content& body,
         float width,
-        float rounding
+        float rounding,
+        float minHeight
     ) {
         Skin skin(id);
         const auto& [t, s] = skin.style;
@@ -266,9 +272,28 @@ namespace ImGida::Detail {
                      ImGuiChildFlags_NavFlattened | ImGuiChildFlags_AlwaysAutoResize;
         if (border)
             flags |= ImGuiChildFlags_Borders;
-        if (ImGui::BeginChild("##panel", {skin.Width(width), 0}, flags) && body)
+        const float available = skin.Width(width);
+        ImGuiID heightKey = 0;
+        ImGuiWindowFlags windowFlags = 0;
+        if (minHeight > 0) {
+            // Auto-resize uses the previous frame's wrapped content. When a parent
+            // scrollbar disappears, don't let the narrower measurement bring it back
+            // before the body has had a frame to reflow at the wider width.
+            auto& state = *ImGui::GetStateStorage();
+            const auto widthKey = ImGui::GetID("panel-width");
+            heightKey = ImGui::GetID("panel-height");
+            const bool wider = available > state.GetFloat(widthKey, available);
+            state.SetFloat(widthKey, available);
+            const float minimum = minHeight * s;
+            const float limit = wider ? std::max(minimum, state.GetFloat(heightKey)) : FLT_MAX;
+            ImGui::SetNextWindowSizeConstraints({0, minimum}, {FLT_MAX, limit});
+            windowFlags |= ImGuiWindowFlags_NoScrollbar;
+        }
+        if (ImGui::BeginChild("##panel", {available, 0}, flags, windowFlags) && body)
             body();
         ImGui::EndChild();
+        if (minHeight > 0)
+            ImGui::GetStateStorage()->SetFloat(heightKey, ImGui::GetItemRectSize().y);
     }
 
     bool KeyboardFocusVisible() {

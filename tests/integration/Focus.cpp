@@ -4,10 +4,13 @@
 #include "support/Host.hpp"
 
 #include <ImGida/Button.hpp>
+#include <ImGida/Forms.hpp>
+#include <ImGida/Splitter.hpp>
 #include <ImGida/Input.hpp>
 #include <ImGida/InputGroup.hpp>
 #include <ImGida/InputOTP.hpp>
 #include <ImGida/Textarea.hpp>
+#include <ImGida/Window.hpp>
 
 #include <algorithm>
 #include <cstddef>
@@ -15,7 +18,38 @@
 #include <vector>
 
 namespace ImGida::Tests {
+    static void FocusAcrossPanes() {
+        Host host;
+        float size = 90;
+        bool focus = false;
+        int escapes = 0;
+        std::string query;
+        std::string output = "Selectable text";
+        const Content body = [&] {
+            escapes += WorkspaceShortcut(ImGuiKey_Escape);
+            (void)Splitter(
+                "panes", size, [&] { (void)SearchField("search", query, {.focusEditor = focus}); },
+                [&] { TextOutput("text", output); }, {.orientation = Orientation::Vertical}
+            );
+        };
+        host.Frame(body);
+        host.Frame(body);
+        host.Click({36, 128}, body);
+        host.Key(ImGuiKey_Escape, body);
+        Check(escapes == 1, "read-only output yields to workspace navigation");
+        focus = true;
+        host.Frame(body);
+        focus = false;
+        host.Frame(body);
+        host.io.AddInputCharactersUTF8("test");
+        host.Frame(body);
+        Check(query == "test", "a search field can take focus from a later pane's output");
+        host.Key(ImGuiKey_Escape, body);
+        Check(escapes == 1, "active editors keep their cancel shortcut");
+    }
+
     void FocusAppearance(const Theme& theme) {
+        FocusAcrossPanes();
         Host host;
         std::string value;
         bool editor = false, buttonFocused = false;

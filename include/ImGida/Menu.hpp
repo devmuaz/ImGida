@@ -3,6 +3,7 @@
 #include <ImGida/Style.hpp>
 
 #include <ImGida/Composition.hpp>
+#include <optional>
 
 namespace ImGida {
 
@@ -28,17 +29,35 @@ namespace ImGida {
 
         /// Override the active theme and enclosing style scopes for this instance.
         Style style{};
+
+        /// Paint a non-interactive status or decoration between the label and any shortcut or check.
+        Renderer trailing{};
+
+        /// Width of the trailing slot in logical pixels, excluding its gap. Ignored without trailing.
+        float trailingWidth = 16;
+
+        /// Checkable and radio items stay open by default. Enable to close even on re-selection.
+        bool closeOnActivate = false;
+
+        /// Called once after activation, including activation of the current radio choice.
+        Content onActivate{};
+
+        /// Muted detail directly after the label. Shrinks first when the panel is narrow.
+        std::string_view description{};
+
+        /// Small status indicator before the shortcut or check. A custom trailing slot takes priority.
+        std::optional<Color> dotColor{};
     };
 
     /// Draw an action or a checkable row in a menu. An ordinary action closes the menu. A checkable row
-    /// toggles in place and keeps it open.
+    /// toggles in place and keeps it open unless closeOnActivate is set.
     ///
     /// @param label Non-null, unique ImGui label. Use a ## suffix to distinguish identical visible labels.
     /// @param shortcut Optional null-terminated shortcut hint. The host handles the key binding.
     /// @param enabled False dims the row and blocks activation.
     /// @param[in,out] checked Optional pointer to a caller-owned check state. Pass null for an ordinary
     ///     action.
-    /// @param options Optional leading icon, inset and action colors.
+    /// @param options Presentation, activation callback and dismissal behavior.
     /// @return True in the frame the user activates the row.
     [[nodiscard]] bool MenuItem(
         const char* label,
@@ -48,15 +67,15 @@ namespace ImGida {
         const MenuItemOptions& options = {}
     );
 
-    /// Choose one value without closing the menu. The checkmark appears on the left in a menubar and on the
-    /// right in other menus.
+    /// Choose one value, keeping the menu open by default. The checkmark appears on the left in an
+    /// embedded menubar and on the right in other menus, including the main menubar.
     ///
     /// @param label Non-null, unique ImGui label. Use a ## suffix to distinguish identical visible labels.
     /// @param[in,out] selected Current value shared by all rows in this radio group.
     /// @param value Value assigned to the selection when this row is activated.
     /// @param enabled False dims the row and blocks activation.
-    /// @param options Optional leading icon, inset and action colors.
-    /// @return True only if activation changes the selected value.
+    /// @param options Presentation, activation callback and dismissal behavior.
+    /// @return True only if activation changes the selected value. Use onActivate to detect re-selection.
     [[nodiscard]] bool MenuRadioItem(
         const char* label,
         int& selected,

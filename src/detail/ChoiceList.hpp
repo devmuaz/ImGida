@@ -18,15 +18,25 @@ namespace ImGida::Detail {
         const Renderer& render = {},
         Component component = Component::Select
     );
+    inline constexpr float ChoiceDotRadius = 3;
+
+    inline float ChoiceDotWidth(const Theme& theme) {
+        return 2 * ChoiceDotRadius + theme.metrics.gap;
+    }
+
+    float PickerInsets(const Theme& theme);
     bool PickerTrigger(
         Skin& skin,
-        const char* label,
+        std::string_view label,
         bool muted,
         float width,
         bool disabled,
         bool invalid,
         bool pressedFill,
         const Renderer& render = {},
-        Component component = Component::Select
+        Component component = Component::Select,
+        Icon leading = nullptr,
+        Icon trailing = nullptr,
+        std::optional<Color> dotColor = {}
     );
 } // namespace ImGida::Detail

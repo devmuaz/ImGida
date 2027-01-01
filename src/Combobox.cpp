@@ -334,8 +334,8 @@ namespace ImGida {
             if (popup) {
                 const auto* text = selection.HasValue() ? selection.choices[selection.index].label : hint;
                 entry.activate = Detail::PickerTrigger(
-                    skin, text, !selection.HasValue(), width, opt.disabled, opt.invalid, open, opt.trigger,
-                    Component::Combobox
+                    skin, text ? text : "", !selection.HasValue(), width, opt.disabled, opt.invalid, open,
+                    opt.trigger, Component::Combobox
                 );
             } else {
                 entry = DrawEntry(

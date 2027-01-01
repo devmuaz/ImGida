@@ -30,7 +30,8 @@ namespace ImGida::Detail {
         const ToggleGroupOptions* group = nullptr,
         int index = 0,
         float tabWidth = 0,
-        const Renderer* render = nullptr
+        const Renderer* render = nullptr,
+        std::string_view badge = {}
     );
 
     struct StripOptions {

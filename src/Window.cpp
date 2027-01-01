@@ -11,7 +11,7 @@ namespace ImGida {
         // Top-level windows can start without a host window. Do not touch the host ID stack.
         class WindowStyle {
           public:
-            WindowStyle(const ComponentScope& scope, bool child) {
+            WindowStyle(const ComponentScope& scope, bool child, bool nativeTitleBar = false) {
                 const auto& theme = scope.GetTheme();
                 const auto& style = scope.GetStyle();
                 const float scale = scope.Scale();
@@ -23,9 +23,10 @@ namespace ImGida {
                 ImGui::PushStyleColor(ImGuiCol_Text, colors.foreground.value_or(theme.text));
                 ImGui::PushStyleColor(ImGuiCol_TextDisabled, theme.mutedText);
                 ImGui::PushStyleColor(ImGuiCol_Border, colors.border.value_or(theme.border));
-                ImGui::PushStyleColor(ImGuiCol_TitleBg, theme.surface);
-                ImGui::PushStyleColor(ImGuiCol_TitleBgActive, theme.surface);
-                ImGui::PushStyleColor(ImGuiCol_TitleBgCollapsed, theme.surface);
+                const auto title = nativeTitleBar ? colors.background.value_or(theme.canvas) : theme.surface;
+                ImGui::PushStyleColor(ImGuiCol_TitleBg, title);
+                ImGui::PushStyleColor(ImGuiCol_TitleBgActive, title);
+                ImGui::PushStyleColor(ImGuiCol_TitleBgCollapsed, title);
                 ImGui::PushStyleColor(ImGuiCol_NavCursor, theme.focus);
                 ImGui::PushStyleColor(ImGuiCol_ResizeGrip, theme.border);
                 ImGui::PushStyleColor(ImGuiCol_ResizeGripHovered, theme.mutedText);
@@ -168,7 +169,7 @@ namespace ImGida {
         if (options.open && !*options.open)
             return;
         ComponentScope scope(Component::Window, options.style, false);
-        WindowStyle surface(scope, false);
+        WindowStyle surface(scope, false, options.nativeTitleBar);
         const auto title = options.title.empty() ? id : options.title;
         std::string name(title);
         name.append("###").append(id);
@@ -195,8 +196,9 @@ namespace ImGida {
                 options.movable ? ImGuiCond_FirstUseEver : ImGuiCond_Always
             );
         }
-        const bool visible = options.titleBar ? BeginTitledWindow(name.c_str(), title, options, flags, scope)
-                                              : ImGui::Begin(name.c_str(), options.open, flags);
+        const bool visible = options.titleBar && !options.nativeTitleBar
+                                 ? BeginTitledWindow(name.c_str(), title, options, flags, scope)
+                                 : ImGui::Begin(name.c_str(), options.open, flags);
 
         struct End {
             ~End() {
@@ -206,6 +208,46 @@ namespace ImGida {
 
         if (visible)
             Contents(scope, content);
+    }
+
+    void Workspace(std::string_view id, const Content& content, const Style& style) {
+        const auto* viewport = ImGui::GetMainViewport();
+        if (viewport->WorkSize.x <= 0 || viewport->WorkSize.y <= 0)
+            return;
+        Style layout = style;
+        layout.padding = Padding{};
+        layout.radius = 0;
+        layout.borderWidth = 0;
+        ComponentScope scope(Component::Window, layout, false);
+        WindowStyle surface(scope, false);
+        ImGui::SetNextWindowPos(viewport->WorkPos);
+        ImGui::SetNextWindowSize(viewport->WorkSize);
+        ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+                                 ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollWithMouse |
+                                 ImGuiWindowFlags_NoBringToFrontOnFocus;
+#ifdef IMGUI_HAS_DOCK
+        flags |= ImGuiWindowFlags_NoDocking;
+        ImGui::SetNextWindowViewport(viewport->ID);
+#endif
+        const auto name = std::string("###workspace-").append(id);
+        const bool visible = ImGui::Begin(name.c_str(), nullptr, flags);
+
+        struct End {
+            ~End() {
+                ImGui::End();
+            }
+        } window;
+
+        if (visible)
+            Contents(scope, content);
+    }
+
+    bool WorkspaceShortcut(ImGuiKeyChord chord) {
+        if (ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopup) ||
+            ImGui::IsMouseDown(ImGuiMouseButton_Left) || ImGui::GetIO().WantTextInput)
+            return false;
+        // A read-only text selection should not trap workspace navigation.
+        return ImGui::Shortcut(chord, ImGuiInputFlags_RouteGlobal | ImGuiInputFlags_RouteOverActive);
     }
 
     void ChildWindow(std::string_view id, const Content& content, const ChildWindowOptions& options) {

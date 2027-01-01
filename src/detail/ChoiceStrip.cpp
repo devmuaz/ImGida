@@ -1,4 +1,5 @@
 #include "ChoiceStrip.hpp"
+#include "Counter.hpp"
 #include <ImGida/Behavior.hpp>
 #include "MenuSurface.hpp"
 #include "ChoiceList.hpp"
@@ -11,6 +12,8 @@
 namespace ImGida::Detail {
     namespace {
         float TabPadding(StripKind kind) {
+            if (CurrentStyle().padding)
+                return std::max(0.f, CurrentStyle().padding->x);
             return kind == StripKind::Tab ? 6.f : 5.f;
         }
 
@@ -40,7 +43,8 @@ namespace ImGida::Detail {
         const ToggleGroupOptions* group,
         int index,
         float tabWidth,
-        const Renderer* render
+        const Renderer* render,
+        std::string_view badge
     ) {
         Skin skin(id);
         const auto& [t, s] = skin.style;
@@ -63,7 +67,9 @@ namespace ImGida::Detail {
             inset = (group->spacing <= 0 ? 8.f : metrics.paddingX) + (outline ? t.metrics.borderWidth : 0.f);
         const float pad = iconOnly && !group ? (h - leading) * .5f : inset * s;
         const Label label(textValue, group ? Label::Rounding::Down : Label::Rounding::Up);
-        float width = tabWidth > 0 ? tabWidth : label.Width() + 2 * pad + leading;
+        const float count = tab ? Counter(badge) : 0;
+        const float trailing = count > 0 ? count + gap : 0;
+        float width = tabWidth > 0 ? tabWidth : label.Width() + 2 * pad + leading + trailing;
         if (group) {
             disabled |= group->disabled;
             width = group->itemSize.x > 0 ? group->itemSize.x * s : std::max(width, metrics.height * s);
@@ -151,9 +157,11 @@ namespace ImGida::Detail {
                 group->drawItem(index, selected);
                 draw->PopClipRect();
             } else {
-                auto text = label.Fit(std::max(0.f, w - 2 * pad - leading));
+                const float room = std::max(0.f, w - 2 * pad - leading);
+                const float reserve = room >= trailing + 12 * s ? trailing : 0;
+                auto text = label.Fit(room - reserve);
                 const float start = (group || (tabWidth > 0 && orientation == Orientation::Horizontal))
-                                        ? std::max(0.f, (w - text.width - leading) / 2)
+                                        ? std::max(0.f, (w - text.width - leading - reserve) / 2)
                                         : pad;
                 if (icon && w >= diameter) {
                     const float x = a.x + std::min(start + diameter / 2, w / 2);
@@ -163,6 +171,10 @@ namespace ImGida::Detail {
                     {a.x + start + leading, (a.y + b.y - ImGui::GetFontSize()) / 2}, {a.x, a.y, b.x, b.y},
                     ImGui::GetColorU32(fg)
                 );
+                if (reserve > 0) {
+                    const Rect area{a, {a.x + start + leading + text.width + reserve, b.y}};
+                    Counter(badge, &area);
+                }
                 if (text.truncated)
                     label.ShowTooltip();
             }
@@ -207,13 +219,15 @@ namespace ImGida::Detail {
             const float available = std::max(1.f, skin.Width(0) - 2 * pad);
             const float rowHeight = ControlHeight(t.metrics.standard, s) - 2 * pad;
             const float count = static_cast<float>(choices.size());
-            gap = track ? 0 : 6;
+            gap = std::max(0.f, CurrentStyle().gap.value_or(track ? 0.f : 6.f));
             if (horizontal)
                 gap = std::min(gap, available / (2 * count * s));
             const float gaps = (count - 1) * gap * s;
             for (const auto& choice : choices) {
                 const float icon = choice.icon ? (*choice.label ? 22.f : 16.f) : 0.f;
-                const float width = Label(choice.label).Width() + (2 * TabPadding(kind) + icon) * s;
+                const float countWidth = Counter(choice.badge);
+                const float width = Label(choice.label).Width() + (2 * TabPadding(kind) + icon) * s +
+                                    (countWidth > 0 ? countWidth + 6 * s : 0.f);
                 trackSize.x = horizontal ? trackSize.x + width : std::max(trackSize.x, width);
             }
             // Vertical triggers span the widest label. Give every horizontal tab
@@ -266,7 +280,7 @@ namespace ImGida::Detail {
                     : DrawSegment(
                           choice.id, choice.label, choice.disabled,
                           multi.empty() ? selected == i : multi[i] != 0, kind, variant, corners, options.size,
-                          choice.icon, orientation, toggles, i, tabWidth, options.render
+                          choice.icon, orientation, toggles, i, tabWidth, options.render, choice.badge
                       );
             if (options.separator && i > 0 && variant != ButtonVariant::Outline && ImGui::IsItemVisible()) {
                 const auto a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();

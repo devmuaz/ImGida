@@ -2,6 +2,7 @@
 
 #include <ImGida/Theme.hpp>
 
+#include <optional>
 #include <string_view>
 
 namespace ImGida {
@@ -20,11 +21,28 @@ namespace ImGida {
         Renderer render{};
     };
 
+    /// Measure the preferred width of Text in logical pixels before wrapping or clipping.
+    /// Includes horizontal padding, respects an explicit width, and never runs render callbacks.
+    [[nodiscard]] float TextWidth(std::string_view text, const TypographyOptions& options = {});
+
     /// Display literal UTF-8 text. None of the display functions parse formatting or ID markers.
     void Text(std::string_view text, const TypographyOptions& options = {});
     void Heading(std::string_view text, const TypographyOptions& options = {});
     void Paragraph(std::string_view text, const TypographyOptions& options = {});
     void Caption(std::string_view text, const TypographyOptions& options = {});
+
+    struct PropertyOptions {
+        /// Place the value below the label even if both would fit on one line.
+        bool stacked = false;
+        /// The label uses the muted text color by default.
+        std::optional<Color> labelColor{};
+        /// The foreground colors the value. Gap separates the label and value on one line.
+        Style style{};
+    };
+
+    /// Display a label and right-aligned value as one layout item. If the pair cannot fit
+    /// on one line, wrap both strings at the available width and stack them on the left.
+    void Property(std::string_view label, std::string_view value, const PropertyOptions& options = {});
 
     /// Use the theme's code face and a tinted background. Supply a monospace font for fixed-width glyphs.
     void Code(std::string_view text, const TypographyOptions& options = {});

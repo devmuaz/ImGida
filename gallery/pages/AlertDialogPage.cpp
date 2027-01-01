@@ -26,8 +26,14 @@ namespace Gallery {
             {"destructive", "bool", "false", "Apply destructive colors to the icon and confirm action."},
             {"icon", "Icon", "nullptr", "A 24 px glyph in a 40 px tile."},
             {"image", "ImTextureRef", "{}", "Optional square image in place of the icon."},
-            {"link", "std::string_view", "Empty", "A short phrase to underline within the description."},
+            {"link", "std::string_view", "Empty", "A phrase to underline across lines in the description."},
             {"onLink", "Content", "{}", "Called when the link is activated. The dialog stays open."},
+            {"closeOnConfirm", "bool", "true",
+             "Set false to keep the prompt open while the host processes confirmation."},
+            {"busy", "bool", "false",
+             "Block actions and Escape while the confirmation button shows progress."},
+            {"busyLabel", "const char*", "nullptr", "Optional confirmation label while busy."},
+            {"feedback", "Content", "{}", "Show a status or error message above the actions."},
         };
     } // namespace
 

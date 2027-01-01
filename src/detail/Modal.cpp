@@ -14,22 +14,73 @@ namespace ImGida::Detail {
             skin.Var(ImGuiStyleVar_PopupRounding, 10 * s);
         }
 
+        // Keep the grab point in the caller's ID scope so we can position the popup before Begin.
+        // Only the header captures a drag, leaving controls and scrollable panes independent.
+        struct HeaderDrag {
+            ImGuiStorage* state = ImGui::GetStateStorage();
+            ImGuiID moved = ImGui::GetID("moved"), dragging = ImGui::GetID("dragging");
+            ImGuiID x = ImGui::GetID("left"), y = ImGui::GetID("top"), height = ImGui::GetID("height");
+
+            void Place(const ImGuiViewport& viewport, ImVec2 size, bool shown, bool movable) const {
+                if (movable && !shown)
+                    state->SetBool(moved, false);
+                if (!movable || !state->GetBool(moved)) {
+                    ImGui::SetNextWindowPos(viewport.GetWorkCenter(), ImGuiCond_Always, {.5f, .5f});
+                    return;
+                }
+                const auto delta = state->GetBool(dragging) ? ImGui::GetMouseDragDelta(0, 0) : ImVec2{};
+                const auto min = viewport.WorkPos;
+                const auto room = viewport.WorkSize;
+                if (size.y <= 0)
+                    size.y = state->GetFloat(height);
+                ImGui::SetNextWindowPos(
+                    {std::clamp(state->GetFloat(x) + delta.x, min.x, min.x + std::max(0.f, room.x - size.x)),
+                     std::clamp(state->GetFloat(y) + delta.y, min.y, min.y + std::max(0.f, room.y - size.y))}
+                );
+            }
+
+            void Capture(float headerHeight, float rightInset) const {
+                const auto pos = ImGui::GetWindowPos();
+                const auto size = ImGui::GetWindowSize();
+                ImGui::SetCursorScreenPos(pos);
+                ImGui::InvisibleButton("drag", {std::max(1.f, size.x - rightInset), headerHeight});
+                const bool active = ImGui::IsItemActive();
+                if (ImGui::IsItemActivated())
+                    state->SetBool(moved, true);
+                if (!active || ImGui::IsItemActivated()) {
+                    state->SetFloat(x, pos.x);
+                    state->SetFloat(y, pos.y);
+                }
+                state->SetBool(dragging, active);
+                state->SetFloat(height, size.y);
+            }
+        };
+
         void ModalHeader(
             std::string_view title,
             std::string_view description,
             const ThemeSelection& style,
             bool& open,
-            bool showCloseButton
+            const DialogOptions& options,
+            const HeaderDrag& drag
         ) {
             const auto& [t, s] = style;
+            const auto origin = ImGui::GetWindowPos();
+            const auto padding = ImGui::GetStyle().WindowPadding;
+            const float width = ImGui::GetWindowWidth();
+            const bool separate = options.showHeaderSeparator;
+            const float inset = (separate ? 12 : 8) * s;
+            const float compact = ControlHeight(t.metrics.compact, s);
+            const float closeSize = options.showCloseButton ? compact : 0;
+            const float side = 16 * s;
+            const float right = side - padding.x;
+            ImGui::SetCursorPos({side, separate ? inset : side});
             ImGui::BeginGroup();
             ImGui::PushStyleVarY(ImGuiStyleVar_ItemSpacing, 8 * s);
-            const float closeSize = showCloseButton ? ControlHeight(t.metrics.compact, s) : 0;
-            if (showCloseButton) {
+            if (options.showCloseButton) {
                 // The close target extends into the padding without sizing the title line.
                 const auto start = ImGui::GetCursorScreenPos();
-                const float x = start.x + ImGui::GetContentRegionAvail().x + 8 * s - closeSize;
-                ImGui::SetCursorScreenPos({x, start.y - 8 * s});
+                ImGui::SetCursorScreenPos({origin.x + width - inset - closeSize, origin.y + inset});
                 if (ButtonInRegion(
                         "close", "",
                         {.size = Size::Compact,
@@ -43,11 +94,31 @@ namespace ImGida::Detail {
             }
             {
                 FontScope face(t.mediumFont, ImGui::GetStyle().FontSizeBase * 16 / 14);
-                Text(title, t.text, {.tight = true, .rightInset = closeSize});
+                const float pad = separate ? std::max(0.f, (compact - ImGui::GetFontSize()) / 2) : 0;
+                Text(title, t.text, {.tight = true, .rightInset = right + closeSize, .paddingY = pad});
             }
-            Text(description, t.mutedText, {.rightInset = title.empty() ? closeSize : 0.f});
+            Text(description, t.mutedText, {.rightInset = right + (title.empty() ? closeSize : 0.f)});
+            if (title.empty() && description.empty())
+                ImGui::Dummy({});
             ImGui::PopStyleVar();
             ImGui::EndGroup();
+            float bottom = ImGui::GetItemRectMax().y;
+            if (separate)
+                bottom += inset;
+            if (options.movable)
+                drag.Capture(bottom - origin.y, options.showCloseButton ? inset + compact : 0);
+            if (separate) {
+                ImGui::GetWindowDrawList()->AddRectFilled(
+                    {origin.x, bottom}, {origin.x + width, bottom + s}, ImGui::GetColorU32(t.border)
+                );
+                bottom += s;
+            }
+            if (separate || options.movable || padding.y != side) {
+                ImGui::SetCursorScreenPos({origin.x + padding.x, bottom + padding.y});
+                ImGui::PushStyleVarY(ImGuiStyleVar_ItemSpacing, 0);
+                ImGui::Dummy({});
+                ImGui::PopStyleVar();
+            }
         }
 
         void ScrollableBody(const Content& body, const DialogOptions& options, float scale) {
@@ -57,19 +128,22 @@ namespace ImGida::Detail {
                 options.footer
                     ? ImGui::GetStateStorage()->GetFloat(ImGui::GetID("##footer-height"), 65.f) * scale
                     : 0;
-            const float room =
-                ImGui::GetMainViewport()->WorkSize.y - 48 * scale - ImGui::GetCursorPosY() - footer;
-            const float height = std::clamp(options.scrollHeight * scale, 1.f, std::max(1.f, room));
+            const float limit = options.height > 0 ? ImGui::GetWindowHeight()
+                                                   : ImGui::GetMainViewport()->WorkSize.y - 32 * scale;
+            const float room = limit - ImGui::GetStyle().WindowPadding.y - ImGui::GetCursorPosY() - footer;
+            const float height =
+                std::max(1.f, options.height > 0 ? room : std::min(options.scrollHeight * scale, room));
             const bool appearing = ImGui::IsWindowAppearing();
+            if (appearing || options.resetScroll)
+                ImGui::SetNextWindowScroll({0, 0});
             if (appearing) {
                 // Focus the region itself so Page Up/Down also work with text-only content.
-                ImGui::SetNextWindowScroll({0, 0});
                 ImGui::SetNextWindowFocus();
             }
-            if (ImGui::BeginChild(
-                    "##body", {0, height}, ImGuiChildFlags_None,
-                    ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoScrollbar
-                )) {
+            ImGuiWindowFlags flags = ImGuiWindowFlags_NoBackground;
+            if (!options.showBodyScrollbar)
+                flags |= ImGuiWindowFlags_NoScrollbar;
+            if (ImGui::BeginChild("##body", {0, height}, ImGuiChildFlags_None, flags)) {
                 if (appearing)
                     ImGui::SetKeyboardFocusHere();
                 body();
@@ -85,7 +159,8 @@ namespace ImGida::Detail {
         bool& open,
         const Content& body,
         const DialogOptions& options,
-        ModalKind kind
+        ModalKind kind,
+        bool dismissOnEscape
     ) {
         const bool alert = kind == ModalKind::Alert;
         const bool command = kind == ModalKind::Command;
@@ -97,7 +172,10 @@ namespace ImGida::Detail {
         if (command)
             skin.Var(ImGuiStyleVar_PopupRounding, 14 * s);
         else
-            skin.Var(ImGuiStyleVar_WindowPadding, {16 * s, 16 * s});
+            skin.Var(
+                ImGuiStyleVar_WindowPadding,
+                {std::max(0.f, options.bodyPadding.x) * s, std::max(0.f, options.bodyPadding.y) * s}
+            );
         skin.Color(ImGuiCol_WindowBg, t.surface);
         const bool darkBackdrop = t.canvas.x < .5f;
         const float dim = darkBackdrop ? .55f : command ? .20f : .10f;
@@ -111,10 +189,19 @@ namespace ImGida::Detail {
         if (open && !shown)
             ImGui::OpenPopup(name);
         auto* vp = ImGui::GetMainViewport();
-        ImGui::SetNextWindowPos(vp->GetWorkCenter(), ImGuiCond_Always, {0.5f, 0.5f});
-        ImGui::SetNextWindowSize(
-            {std::clamp(options.width * s, 1.f, std::max(1.f, vp->WorkSize.x - 32 * s)), 0}
-        );
+        const auto extent = [s](float requested, float available) {
+            return std::clamp(requested * s, 1.f, std::max(1.f, available - 32 * s));
+        };
+        const ImVec2 requested{extent(options.width, vp->WorkSize.x),
+                               options.height > 0 ? extent(options.height, vp->WorkSize.y) : 0};
+        const HeaderDrag drag;
+        drag.Place(*vp, requested, shown, options.movable);
+        ImGui::SetNextWindowSize(requested);
+        if (kind == ModalKind::Dialog) {
+            // The footer can measure beyond the previous right edge without widening the scroll area.
+            const float innerWidth = requested.x - 2 * ImGui::GetStyle().WindowPadding.x;
+            ImGui::SetNextWindowContentSize({std::max(1.f, innerWidth), 0});
+        }
         ImGui::SetNextWindowSizeConstraints({1, 1}, {vp->WorkSize.x, vp->WorkSize.y});
         if (!ImGui::BeginPopupModal(
                 name, nullptr,
@@ -138,7 +225,7 @@ namespace ImGida::Detail {
                 if (!alert) {
                     // Keep built-in controls separate from caller IDs such as a footer's "close".
                     ImGui::PushID("##ImGidaDialogHeader");
-                    ModalHeader(title, description, skin.style, open, options.showCloseButton);
+                    ModalHeader(title, description, skin.style, open, options, drag);
                     ImGui::PopID();
                 }
             }
@@ -146,7 +233,7 @@ namespace ImGida::Detail {
                 auto compact = t;
                 compact.metrics.fieldLabelPaddingY = 0;
                 ThemeScope scope(compact, s);
-                if (body && options.scrollHeight > 0) {
+                if (body && (options.scrollHeight > 0 || options.height > 0)) {
                     ScrollableBody(body, options, s);
                 } else {
                     if (!alert && ImGui::IsWindowAppearing())
@@ -169,9 +256,11 @@ namespace ImGida::Detail {
             bool childHadFocus = ImGui::GetStateStorage()->GetBool(childKey);
             ImGui::GetStateStorage()->SetBool(childKey, nested);
             const bool top = ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows);
-            if (top && !nested && !childHadFocus && ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+            if (dismissOnEscape && top && !nested && !childHadFocus &&
+                ImGui::IsKeyPressed(ImGuiKey_Escape, false))
                 open = false;
-            if (!alert && top && !ImGui::IsWindowAppearing() && ImGui::IsMouseClicked(0) &&
+            if (!alert && options.dismissOnBackdrop && top && !nested && !childHadFocus &&
+                !ImGui::IsWindowAppearing() && ImGui::IsMouseClicked(0) &&
                 !ImGui::IsWindowHovered(
                     ImGuiHoveredFlags_RootAndChildWindows | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem
                 ))
@@ -206,11 +295,26 @@ namespace ImGida::Detail {
             draw->PopClipRect();
         }
         ImGui::SetCursorScreenPos({pos.x + offset, pos.y + divider + 16 * s});
+        // A right-aligned callback must still have the whole row to measure against.
+        // Otherwise a longer label is clipped to the previous width on every frame.
+        const bool measure = align == DialogFooterAlign::End && actionWidth <= 0;
+        ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2{});
+        const bool table = measure && ImGui::BeginTable(
+                                          "##footer", 1,
+                                          ImGuiTableFlags_NoPadOuterX | ImGuiTableFlags_NoSavedSettings |
+                                              ImGuiTableFlags_SizingStretchSame,
+                                          {std::max(1.f, room), 0}
+                                      );
+        if (table)
+            ImGui::TableNextColumn();
+        ImGui::PopStyleVar();
         ImGui::BeginGroup();
         if (actions)
             actions();
         ImGui::EndGroup();
         if (actionWidth <= 0)
             store->SetFloat(key, ImGui::GetItemRectSize().x);
+        if (table)
+            ImGui::EndTable();
     }
 } // namespace ImGida::Detail

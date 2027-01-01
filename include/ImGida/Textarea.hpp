@@ -2,7 +2,38 @@
 
 #include <ImGida/Input.hpp>
 
+#include <cstddef>
+#include <optional>
+
 namespace ImGida {
+
+    /// A half-open UTF-8 byte range in the displayed text.
+    struct TextRange {
+        std::size_t begin = 0;
+        std::size_t end = 0;
+    };
+
+    enum class TextScroll { Preserve, Top, Bottom };
+
+    /// Read-only, selectable output with the same appearance and wrapping as a Textarea.
+    struct TextOutputOptions {
+        /// Zero fills the available width or remaining height. All dimensions are logical pixels.
+        float width = 0;
+        float height = 0;
+        float minHeight = 64;
+        /// Request scrolling on this frame, for example when new output arrives.
+        TextScroll scroll = TextScroll::Preserve;
+        /// Reveal a range without interrupting a focused search editor. Overrides scroll.
+        std::optional<TextRange> reveal{};
+        /// Focus the output and select the revealed text for copying.
+        bool select = false;
+        /// A zero borderWidth keeps the output borderless while focused and selectable.
+        Style style{};
+    };
+
+    /// The native editor borrows the string buffer without copying or editing it. Pass scroll or
+    /// reveal only on the frame of the request. Normal scrolling and selection resume afterwards.
+    void TextOutput(std::string_view id, std::string& value, const TextOutputOptions& options = {});
 
     /// Vertical resize settings in logical pixels. Keep the referenced height alive across frames.
     struct TextareaResize {

@@ -1,4 +1,5 @@
 #include <ImGida/Menu.hpp>
+#include <ImGida/Behavior.hpp>
 #include <ImGida/Theme.hpp>
 #include "detail/Icons.hpp"
 #include "detail/MenuSurface.hpp"
@@ -8,6 +9,15 @@
 
 namespace ImGida {
     namespace {
+        constexpr float descriptionGap = 8;
+        constexpr float dotRadius = 3;
+
+        float TrailingSpace(const MenuItemOptions& options, float scale) {
+            if (options.trailing)
+                return (std::max(0.f, options.trailingWidth) + 6) * scale;
+            return options.dotColor ? (2 * dotRadius + 6) * scale : 0;
+        }
+
         enum class Mark { None, Unchecked, Check, Submenu };
 
         using Detail::MenuKind;
@@ -51,19 +61,56 @@ namespace ImGida {
             float m_ContentWidth = 0;
         };
 
+        struct RowLayout {
+            Detail::Label text, description;
+            bool leadingCheck, trailingCheck;
+            float leading, trailing;
+        };
+
+        RowLayout MeasureRow(
+            const char* label,
+            const char* shortcut,
+            Mark mark,
+            const MenuItemOptions& opts,
+            float s
+        ) {
+            const auto kind = MenuPanel::Kind();
+            const bool dropdown = kind == MenuKind::Dropdown;
+            const bool checkable = mark == Mark::Check || mark == Mark::Unchecked;
+            const bool leadingCheck = checkable && kind == MenuKind::Menubar;
+            // Reserve the check column even when unchecked so the dropdown stays the same width.
+            const bool trailingCheck =
+                !leadingCheck && (mark == Mark::Check || (dropdown && checkable && !shortcut));
+            const float leading =
+                (6 + (leadingCheck + (opts.icon || (opts.inset && !leadingCheck))) * 22) * s;
+            float trailing = 6 * s + TrailingSpace(opts, s);
+            if (mark == Mark::Submenu)
+                trailing += (dropdown ? 20 : 24) * s;
+            else if (trailingCheck)
+                trailing += (dropdown ? 22 : 24) * s;
+            else if (shortcut && *shortcut)
+                trailing += Detail::ShortcutWidth(shortcut) + 8 * s;
+            const Detail::Label text(Detail::VisibleMenuLabel(label)), description(opts.description);
+            // Include clipped rows too, so scrolling the widest one out of view cannot resize the panel.
+            const float extra = description.Empty() ? 0 : description.Width() + descriptionGap * s;
+            MenuPanel::IncludeRow(leading + text.Width() + extra + trailing);
+            return {text, description, leadingCheck, trailingCheck, leading, trailing};
+        }
+
         void PaintRow(
             ImDrawList& draw,
             ImVec2 a,
             ImVec2 b,
             const Detail::ThemeSelection& selection,
-            std::string_view label,
+            const RowLayout& row,
             const char* shortcut,
             bool highlight,
             bool pressed,
             bool enabled,
             Mark mark,
             const MenuItemOptions& opts = {},
-            bool wrap = false
+            bool wrap = false,
+            bool activated = false
         ) {
             const auto& [t, s] = selection;
             const bool destructive = opts.variant == MenuVariant::Destructive;
@@ -81,42 +128,50 @@ namespace ImGida {
                     bg = t.neutral.pressed;
                 draw.AddRectFilled(a, b, ImGui::GetColorU32(bg), 8 * s);
             }
-            float center = (a.y + b.y) / 2, left = a.x + 6 * s, right = b.x - 6 * s;
+            const float center = (a.y + b.y) / 2, left = a.x + row.leading, right = b.x - row.trailing;
             ImU32 ink = ImGui::GetColorU32(fg);
-            const bool checkable = mark == Mark::Check || mark == Mark::Unchecked;
-            const bool leadingCheck = checkable && MenuPanel::Kind() == MenuKind::Menubar;
-            if (leadingCheck) {
-                if (mark == Mark::Check)
-                    Detail::Icons::Selected(draw, {left + 8 * s, center}, 16 * s, ink);
-                left += 22 * s;
-            }
+            if (row.leadingCheck && mark == Mark::Check)
+                Detail::Icons::Selected(draw, {a.x + 14 * s, center}, 16 * s, ink);
             if (opts.icon)
-                opts.icon(draw, {left + 8 * s, center}, 16 * s, ink);
-            if (opts.icon || (opts.inset && !leadingCheck))
-                left += 22 * s;
-            const bool dropdown = MenuPanel::Kind() == MenuKind::Dropdown;
-            if (mark == Mark::Submenu) {
+                opts.icon(draw, {a.x + (row.leadingCheck ? 36 : 14) * s, center}, 16 * s, ink);
+            if (mark == Mark::Submenu)
                 Detail::Icons::Submenu(draw, {b.x - 14 * s, center}, 16 * s, ink);
-                right -= (dropdown ? 20 : 24) * s;
-            } else if (!leadingCheck && (mark == Mark::Check || (dropdown && checkable && !shortcut))) {
-                // Reserve the check column even when unchecked so the dropdown stays the same width.
+            else if (row.trailingCheck) {
                 if (mark == Mark::Check)
                     Detail::Icons::Selected(draw, {b.x - 16 * s, center}, 16 * s, ink);
-                right -= (dropdown ? 22 : 24) * s;
-            } else if (shortcut && *shortcut) {
-                right -= Detail::Shortcut(draw, {right, center}, shortcut, muted) + 8 * s;
+            } else if (shortcut && *shortcut)
+                Detail::Shortcut(draw, {b.x - 6 * s, center}, shortcut, muted);
+            if (opts.trailing) {
+                const float end = right + TrailingSpace(opts, s);
+                const float width =
+                    std::min(std::max(0.f, opts.trailingWidth * s), std::max(0.f, end - left));
+                if (width > 0) {
+                    auto state = Behavior::LastItem(activated);
+                    state.bounds = {{end - width, a.y}, {end, b.y}};
+                    state.selected = mark == Mark::Check;
+                    state.disabled = !enabled;
+                    Draw paint(draw);
+                    paint.Clip(state.bounds, [&] {
+                        opts.trailing({state, paint, row.text.Text(), s, Component::Menu});
+                    });
+                }
+            } else if (opts.dotColor) {
+                const float x = right + TrailingSpace(opts, s) - dotRadius * s;
+                draw.AddCircleFilled({x, center}, dotRadius * s, ImGui::GetColorU32(*opts.dotColor));
             }
             if (wrap) {
                 Detail::TextBlock(
-                    label, right - left, std::max(20 * s, ImGui::GetFontSize()), true, {left, a.y + 4 * s},
-                    ink
+                    row.text.Text(), right - left, std::max(20 * s, ImGui::GetFontSize()), true,
+                    {left, a.y + 4 * s}, ink
                 );
                 return;
             }
-            Detail::Label text(label);
-            MenuPanel::IncludeRow((left - a.x) + text.Width() + (b.x - right));
-            text.Fit(std::max(0.f, right - left))
-                .Draw({left, center - ImGui::GetFontSize() / 2}, {a.x, a.y, b.x, b.y}, ink, &draw);
+            const float y = center - ImGui::GetFontSize() / 2;
+            const ImVec4 clip{a.x, a.y, b.x, b.y};
+            row.text.Fit(std::max(0.f, right - left)).Draw({left, y}, clip, ink, &draw);
+            const float detail = left + row.text.Width() + descriptionGap * s;
+            if (!row.description.Empty() && detail < right)
+                row.description.Fit(right - detail).Draw({detail, y}, clip, ImGui::GetColorU32(muted), &draw);
         }
 
         bool MenuRow(
@@ -124,27 +179,27 @@ namespace ImGida {
             const char* shortcut,
             bool enabled,
             bool checked,
-            bool keepOpen,
+            bool checkable,
             const MenuItemOptions& opts
         ) {
             Detail::Skin skin(label);
             const float s = skin.style.scale;
+            const Mark mark = checked ? Mark::Check : checkable ? Mark::Unchecked : Mark::None;
+            const auto row = MeasureRow(label, shortcut, mark, opts, s);
             float h = std::max(CurrentTheme().metrics.optionHeight * s, ImGui::GetFontSize() + 6 * s);
             bool wrap = false;
             if (MenuPanel::Kind() == MenuKind::Menubar) {
-                const float leading = (keepOpen + (opts.icon || (opts.inset && !keepOpen))) * 22 * s;
-                const float trailing = shortcut && *shortcut ? Detail::ShortcutWidth(shortcut) + 8 * s : 0;
-                const float room = ImGui::GetContentRegionAvail().x - 12 * s - leading - trailing;
-                if (room > ImGui::GetFontSize() &&
-                    Detail::Label(Detail::VisibleMenuLabel(label)).Width() > room) {
+                const float room = ImGui::GetContentRegionAvail().x - row.leading - row.trailing;
+                if (room > ImGui::GetFontSize() && row.text.Width() > room) {
                     wrap = true;
                     const float line = std::max(20 * s, ImGui::GetFontSize());
-                    h = Detail::TextBlock(Detail::VisibleMenuLabel(label), room, line, true).y + 8 * s;
+                    h = Detail::TextBlock(row.text.Text(), room, line, true).y + 8 * s;
                 }
             }
             Detail::HideNativeMenu(skin);
             skin.Var(ImGuiStyleVar_ItemSpacing, {0, 0});
             ImGui::BeginDisabled(!enabled);
+            const bool keepOpen = checkable && !opts.closeOnActivate;
             bool pressed = ImGui::Selectable(
                 "##action", false, keepOpen ? ImGuiSelectableFlags_NoAutoClosePopups : 0, {0, h}
             );
@@ -152,13 +207,11 @@ namespace ImGida {
             bool active = ImGui::IsItemActive(),
                  highlighted = ImGui::IsItemHovered() || Detail::KeyboardFocusVisible();
             ImGui::EndDisabled();
-            Detail::Typeahead::Item(Detail::VisibleMenuLabel(label), !disabled);
+            Detail::Typeahead::Item(row.text.Text(), !disabled, opts.description);
             if (ImGui::IsItemVisible()) {
-                const Mark mark = checked ? Mark::Check : keepOpen ? Mark::Unchecked : Mark::None;
                 PaintRow(
                     *ImGui::GetWindowDrawList(), ImGui::GetItemRectMin(), ImGui::GetItemRectMax(), skin.style,
-                    Detail::VisibleMenuLabel(label), shortcut, highlighted, active, !disabled, mark, opts,
-                    wrap
+                    row, shortcut, highlighted, active, !disabled, mark, opts, wrap, pressed
                 );
             }
             return pressed;
@@ -189,6 +242,8 @@ namespace ImGida {
             return false;
         if (checked)
             *checked = !*checked;
+        if (opts.onActivate)
+            opts.onActivate();
         return true;
     }
 
@@ -200,10 +255,13 @@ namespace ImGida {
         const MenuItemOptions& opts
     ) {
         ComponentScope componentScope(Component::Menu, opts.style);
-        if (!MenuRow(label, nullptr, enabled, selected == value, true, opts) || selected == value)
+        if (!MenuRow(label, nullptr, enabled, selected == value, true, opts))
             return false;
+        const bool changed = selected != value;
         selected = value;
-        return true;
+        if (opts.onActivate)
+            opts.onActivate();
+        return changed;
     }
 
     void MenuLabel(std::string_view text, bool inset) {
@@ -280,10 +338,11 @@ namespace ImGida {
         Detail::Typeahead::Item(Detail::VisibleMenuLabel(label), enabled);
         const bool highlight = (opened && !(context && childHovered)) || ImGui::IsItemHovered() ||
                                Detail::KeyboardFocusVisible();
-        PaintRow(
-            *parent, a, {a.x + width, a.y + h}, style, Detail::VisibleMenuLabel(label), nullptr, highlight,
-            false, enabled, Mark::Submenu, {.icon = icon}
-        );
+        const MenuItemOptions options{.icon = icon};
+        const auto row = MeasureRow(label, nullptr, Mark::Submenu, options, s);
+        const ImVec2 end{a.x + width, a.y + h};
+        if (ImGui::IsRectVisible(a, end))
+            PaintRow(*parent, a, end, style, row, nullptr, highlight, false, enabled, Mark::Submenu, options);
         ImGui::SetCursorScreenPos({a.x, a.y + h - s});
         ImGui::Dummy({0, s});
     }

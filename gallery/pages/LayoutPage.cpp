@@ -30,6 +30,9 @@ namespace Gallery {
              "A positive width fixes a slot. Other slots share the remainder by grow weight."},
             {"padding", "Padding", "{-1, -1}",
              "Horizontal and vertical surface insets. Negative values inherit defaults."},
+            {"centered", "bool", "false", "Center the surface and scroll overflow inside its bounds."},
+            {"margin", "float", "0", "Minimum clearance around a centered surface."},
+            {"resetScroll", "bool", "false", "Reset the scrolling region to its origin this frame."},
             {"height", "float", "0",
              "By default a scroll area fills its parent and other surfaces fit their contents."},
         };
@@ -54,8 +57,11 @@ namespace Gallery {
             "{});\n"
             "    void Container(std::string_view id, const Content& children, const ContainerOptions& "
             "options = {});\n"
+            "    void ScrollToItem(float alignment = 0.5f);\n"
             "    void ScrollArea(std::string_view id, const Content& children, const ContainerOptions& "
             "options = {});\n"
+            "    float AvailableWidth();\n"
+            "    float AvailableHeight();\n"
             "}",
             "Direct ImGida controls take one position each. Wrap several controls in a Stack to share a "
             "position.",

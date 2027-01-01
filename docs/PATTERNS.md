@@ -44,7 +44,7 @@ Drag the divider or focus it and press Left or Right. For stacked panes use `Ori
 
 Double-click the line to return the sidebar to 220 logical pixels. Omit `resetSize` to skip the reset. The line has an eight-pixel drag area by default. Adjust `thickness` to change the drag area and `style.borderWidth` to change the stroke.
 
-Set `.style = {.padding = Padding{12, 16}}` on the splitter to give each pane 12 pixels of horizontal padding and 16 pixels of vertical padding.
+Set `.style = {.padding = Padding{12, 16}}` on the splitter to give each pane 12 pixels of horizontal padding and 16 pixels of vertical padding. Override each pane independently through `first` and `second`. [The mail example](../gallery/examples/splitter/SplitterHorizontal.cpp) gives the first pane a background with rounded left corners. Its second pane checks `resetScroll` after the first pane runs, so a folder change resets the message list in the same frame.
 
 `SearchField` reports edits and clear actions. Pass `.focusEditor = true` on the frame a shortcut fires. The example uses a case-sensitive substring match. Replace the predicate with your application's search rules.
 

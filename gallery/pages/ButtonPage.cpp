@@ -33,7 +33,8 @@ namespace Gallery {
             {"icon", "Icon", "nullptr", "An optional drawing callback, such as Lucide::ImGui::Download."},
             {"iconPosition", "IconPosition", "Leading", "Leading or Trailing relative to the label."},
             {"keys", "std::span", "{}", "Optional keycaps after the action label."},
-            {"showDisabledIcon", "bool", "true", "Show the disabled indicator beside text."},
+            {"showDisabledIcon", "bool", "true",
+             "Show a ban symbol. Set false to keep the original icon on icon-only actions."},
             {"content", "Renderer", "{}", "Paint custom content on the standard button frame."},
             {"render", "Renderer", "{}",
              "Replace the visible control while retaining input and focus handling."},
@@ -43,15 +44,17 @@ namespace Gallery {
     } // namespace
 
     void DrawButtonPage(const ImGida::Theme& theme, ImFont* codeFont, float scale) {
-        static const ExamplePage page{"Button",
-                                      "Trigger an action with a click, Space or Enter.",
-                                      examples,
-                                      "bool ImGida::Button(std::string_view id, std::string_view label, "
-                                      "const ImGida::ButtonOptions& options = {});",
-                                      "Returns true on the activation frame. Pass id and label directly. The "
-                                      "remaining fields belong to ButtonOptions.",
-                                      parameters,
-                                      288};
+        static const ExamplePage page{
+            "Button",
+            "Trigger an action with a click, Space or Enter.",
+            examples,
+            "float ImGida::ButtonWidth(std::string_view label, const ImGida::ButtonOptions& options = {});\n"
+            "bool ImGida::Button(std::string_view id, std::string_view label, "
+            "const ImGida::ButtonOptions& options = {});",
+            "Returns true on the activation frame. Pass id and label directly. The "
+            "remaining fields belong to ButtonOptions.",
+            parameters,
+            288};
         page.Draw(theme, codeFont, scale);
     }
 } // namespace Gallery

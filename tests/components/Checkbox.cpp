@@ -70,5 +70,23 @@ namespace ImGida::Tests {
         host.Key(ImGuiKey_Tab, body);
         host.Key(ImGuiKey_Enter, body);
         Check(group == CheckState::Unchecked && changes == 4, "Tab skips disabled checkbox");
+
+        ImGui::GetStyle().FontScaleDpi = scale;
+        host.io.DisplaySize = {150 * scale, 320 * scale};
+        const Content wrapped = [&] {
+            ThemeScope scope(theme, scale);
+            const float width = ImGui::GetContentRegionAvail().x;
+            changes += Checkbox(
+                "long", "Keep this application running in the background", accepted, {.wrapLabel = true}
+            );
+            const auto size = ImGui::GetItemRectSize();
+            Check(size.x == width && size.y > 32 * scale, "a long checkbox label expands vertically");
+            label = ImGui::GetItemRectMax();
+            label.x -= 8 * scale;
+            label.y -= 8 * scale;
+        };
+        host.Frame(wrapped);
+        host.Click(label, wrapped);
+        Check(accepted && changes == 5, "the last line of a wrapped checkbox toggles the value");
     }
 } // namespace ImGida::Tests

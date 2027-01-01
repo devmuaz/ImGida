@@ -164,7 +164,32 @@ namespace ImGida {
                 flags |= ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysAutoResize |
                          ImGuiChildFlags_NavFlattened;
             const auto scroll = options.horizontalScroll ? ImGuiWindowFlags_HorizontalScrollbar : 0;
-            const ImVec2 size{skin.Width(width), std::max(0.f, height) * scale};
+            ImVec2 size{skin.Width(width), std::max(0.f, height) * scale};
+            if (options.centered) {
+                const auto origin = ImGui::GetCursorScreenPos();
+                const auto room = ImGui::GetContentRegionAvail();
+                const float inset = 2 * std::max(0.f, options.margin) * scale;
+                size.x = std::min(size.x, std::max(1.f, room.x - inset));
+                const float limit = std::max(1.f, room.y - inset);
+                const ImVec2 center{origin.x + room.x / 2, origin.y + room.y / 2};
+                // Dear ImGui defers pivots while measuring a new auto-fit child. Give that
+                // hidden pass a centered viewport so its provisional bounds cannot scroll
+                // the parent. From the first visible frame the native pivot tracks content.
+                auto* measured = ImGui::GetStateStorage()->GetBoolRef(ImGui::GetID("##measured"));
+                const bool autoHeight = flags & ImGuiChildFlags_AutoResizeY;
+                const bool measuring = autoHeight && !*measured;
+                *measured = true;
+                if (autoHeight)
+                    ImGui::SetNextWindowSizeConstraints({size.x, measuring ? limit : 1.f}, {size.x, limit});
+                else
+                    size.y = size.y > 0 ? std::min(size.y, limit) : limit;
+                if (measuring)
+                    ImGui::SetNextWindowPos({center.x - size.x / 2, center.y - limit / 2});
+                else
+                    ImGui::SetNextWindowPos(center, ImGuiCond_Always, {0.5f, 0.5f});
+            }
+            if (options.resetScroll)
+                ImGui::SetNextWindowScroll({0, 0});
             const bool visible = ImGui::BeginChild("##surface", size, flags, scroll);
 
             struct Child {
@@ -200,6 +225,21 @@ namespace ImGida {
             ImGui::GetStateStorage()->SetFloat(flow->widthKey, width / flow->scale);
         }
         Flow::active = flow;
+    }
+
+    void Disabled(const Content& content, bool disabled) {
+        ImGui::BeginDisabled(disabled);
+        if (content)
+            content();
+        ImGui::EndDisabled();
+    }
+
+    float AvailableWidth() {
+        return std::max(0.f, ImGui::GetContentRegionAvail().x / CurrentScale());
+    }
+
+    float AvailableHeight() {
+        return std::max(0.f, ImGui::GetContentRegionAvail().y / CurrentScale());
     }
 
     void Stack(const LayoutOptions& options, const Content& children) {
@@ -296,6 +336,13 @@ namespace ImGida {
                     ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthStretch, grow(slot));
             }
         }
+        // Measure each slot once, excluding the offset used to center it. This lets
+        // the row shrink again when a wrapping message becomes shorter.
+        const bool center = options.centerVertically && !stack;
+        auto* storage = ImGui::GetStateStorage();
+        const auto heightKey = center ? ImGui::GetID("row-height") : 0;
+        const float previous = center ? storage->GetFloat(heightKey, 1.f) : 0;
+        float tallest = 1;
         int index = 0;
         for (const auto& slot : slots) {
             const int key = index++;
@@ -313,9 +360,16 @@ namespace ImGida {
                     }
                 } pop;
 
-                slot.content();
+                if (center) {
+                    Detail::CenterSlot("slot-height", slot.content, previous);
+                    tallest = std::max(tallest, ImGui::GetItemRectSize().y);
+                } else {
+                    slot.content();
+                }
             }
         }
+        if (center)
+            storage->SetFloat(heightKey, tallest);
     }
 
     void Flex(std::string_view id, std::initializer_list<FlexSlot> slots, const FlexOptions& options) {
@@ -336,5 +390,9 @@ namespace ImGida {
 
     void ScrollArea(std::string_view id, const Content& content, const ContainerOptions& options) {
         Surface(Component::ScrollArea, id, content, options);
+    }
+
+    void ScrollToItem(float alignment) {
+        ImGui::SetScrollHereY(std::clamp(alignment, 0.f, 1.f));
     }
 } // namespace ImGida

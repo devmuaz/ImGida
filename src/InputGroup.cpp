@@ -52,8 +52,12 @@ namespace ImGida {
                 if (slots.above)
                     slots.above();
                 auto submit = [&] {
-                    if ((slots.focusEditor || storage->GetBool(focus)) && !opt.disabled)
+                    if ((slots.focusEditor || storage->GetBool(focus)) && !opt.disabled) {
+                        // Transfer navigation to this child first. Otherwise a later sibling can
+                        // reclaim its previous navigation ID before the focus request resolves.
+                        ImGui::SetWindowFocus();
                         ImGui::SetKeyboardFocusHere();
+                    }
                     edited = editor();
                     active = ImGui::IsItemActive() || Detail::KeyboardFocusVisible();
                 };

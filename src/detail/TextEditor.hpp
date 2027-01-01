@@ -5,7 +5,8 @@
 
 namespace ImGida {
     struct TextareaResize;
-}
+    struct TextOutputOptions;
+} // namespace ImGida
 
 namespace ImGida::Detail {
     inline constexpr float textareaPaddingY = 11;
@@ -20,7 +21,8 @@ namespace ImGida::Detail {
         bool grouped,
         const TextareaResize* resize = nullptr,
         bool selectAll = false,
-        float paddingX = 0
+        float paddingX = 0,
+        const TextOutputOptions* output = nullptr
     );
     bool InlineEditor(std::string& value, const InputOptions& options, bool selectAll, float paddingX = 0);
 } // namespace ImGida::Detail

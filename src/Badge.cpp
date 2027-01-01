@@ -6,6 +6,88 @@
 #include <cmath>
 
 namespace ImGida {
+    namespace {
+        // Keep labels with descenders on the same baseline as their neighbors.
+        float CapCenter() {
+            auto* font = ImGui::GetFontBaked();
+            const auto* cap = font->FindGlyphNoFallback('H');
+            return cap ? (cap->Y0 + cap->Y1) * .5f * (ImGui::GetFontSize() / font->Size)
+                       : ImGui::GetFontSize() * .5f;
+        }
+
+        struct StatusLayout {
+            Detail::FontScope face;
+            Detail::Label label;
+            float dot, gap, width;
+
+            StatusLayout(std::string_view text, float scale, const Style& style)
+                : face(nullptr, style.fontSize ? 0.f : ImGui::GetStyle().FontSizeBase * (12.f / 14.f)),
+                  label(text), dot(style.iconSize.value_or(6) * scale),
+                  gap(text.empty() ? 0.f : style.gap.value_or(6) * scale),
+                  width(style.width ? *style.width * scale : dot + gap + label.Width()) {
+            }
+        };
+
+        struct BadgeLayout {
+            Detail::FontScope face;
+            Detail::Label label;
+            float iconSize, gap, textInset, iconInset, natural, requested;
+
+            BadgeLayout(std::string_view text, Icon icon, float scale, const Style& style)
+                : face(
+                      CurrentTheme().mediumFont,
+                      style.fontSize ? 0.f : ImGui::GetStyle().FontSizeBase * (12.f / 14.f)
+                  ),
+                  // Insets absorb fractional advances without rounding every label up.
+                  label(text, Detail::Label::Rounding::Down),
+                  iconSize(icon ? style.iconSize.value_or(12) * scale : 0),
+                  gap(icon && !text.empty() ? style.gap.value_or(4) * scale : 0),
+                  textInset((style.padding ? style.padding->x : 9) * scale),
+                  iconInset((style.padding ? style.padding->x : 7) * scale),
+                  natural(label.Width() + iconSize + gap + textInset + (icon ? iconInset : textInset)),
+                  requested(style.width ? *style.width * scale : natural) {
+            }
+        };
+    } // namespace
+
+    float StatusBadgeWidth(std::string_view text) {
+        const ComponentScope scope(Component::Badge, {}, false);
+        const StatusLayout layout(text, scope.Scale(), scope.GetStyle());
+        return std::max(1.f, layout.width) / scope.Scale();
+    }
+
+    void StatusBadge(std::string_view text, Color dotColor, bool tintText) {
+        const ComponentScope scope(Component::Badge);
+        const auto& style = scope.GetStyle();
+        const StatusLayout layout(text, scope.Scale(), style);
+        const float width = std::max(1.f, std::min(layout.width, ImGui::GetContentRegionAvail().x));
+        const float height =
+            std::max({style.height.value_or(18) * scope.Scale(), ImGui::GetFontSize(), layout.dot});
+        ImGui::Dummy({width, height});
+        if (!ImGui::IsItemVisible())
+            return;
+        const auto a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
+        const float center = a.y + height / 2;
+        if (layout.dot > 0 && layout.dot <= width)
+            ImGui::GetWindowDrawList()->AddCircleFilled(
+                {a.x + layout.dot / 2, center}, layout.dot / 2, ImGui::GetColorU32(dotColor)
+            );
+        const auto left = a.x + layout.dot + layout.gap;
+        const auto fitted = layout.label.Fit(std::max(0.f, b.x - left));
+        const auto color = style.foreground.value_or(tintText ? dotColor : scope.GetTheme().mutedText);
+        fitted.Draw(
+            {left, std::floor(center - CapCenter())}, {a.x, a.y, b.x, b.y}, ImGui::GetColorU32(color)
+        );
+        if (fitted.truncated)
+            layout.label.ShowTooltip();
+    }
+
+    float BadgeWidth(std::string_view text, Icon icon) {
+        const ComponentScope scope(Component::Badge, {}, false);
+        const BadgeLayout layout(text, icon, scope.Scale(), scope.GetStyle());
+        return std::max(1.f, layout.requested) / scope.Scale();
+    }
+
     static bool DrawBadge(
         std::string_view text,
         ButtonVariant variant,
@@ -19,22 +101,11 @@ namespace ImGida {
         if (variant == ButtonVariant::Outline)
             colors.background = {};
         const auto& style = CurrentStyle();
-        ImGui::PushFont(
-            t.mediumFont, style.fontSize ? 0.f : ImGui::GetStyle().FontSizeBase * (12.0f / 14.0f)
-        );
-        // The pill's insets absorb fractional advances without rounding every label up.
-        const Detail::Label label(text, Detail::Label::Rounding::Down);
+        const auto [face, label, iconSize, gap, textInset, iconInset, natural, requested] =
+            BadgeLayout(text, icon, s, style);
         const float h = std::max(style.height.value_or(20) * s, ImGui::GetFontSize() + 2 * s);
-        const float iconSize = icon ? style.iconSize.value_or(12) * s : 0;
-        const float gap = icon && !text.empty() ? style.gap.value_or(4) * s : 0;
         const bool trailing = position == IconPosition::Trailing;
-        const float textInset = (style.padding ? style.padding->x : 9) * s;
-        const float iconInset = (style.padding ? style.padding->x : 7) * s;
-        const float padding = textInset + (icon ? iconInset : textInset);
-        const float natural = label.Width() + iconSize + gap + padding;
-        const float w = std::max(
-            1.f, std::min(ImGui::GetContentRegionAvail().x, style.width ? *style.width * s : natural)
-        );
+        const float w = std::max(1.f, std::min(ImGui::GetContentRegionAvail().x, requested));
         bool activated = false;
         if (interactive)
             activated = ImGui::InvisibleButton("##badge", {w, h}, ImGuiButtonFlags_EnableNav);
@@ -78,20 +149,14 @@ namespace ImGida {
                     {left, b.y - 2 * s}, {left + fitted.width, b.y - 2 * s},
                     ImGui::GetColorU32(colors.foreground), s
                 );
-            // A shared cap line keeps labels with descenders on the same baseline as their neighbors.
-            auto* font = ImGui::GetFontBaked();
-            const auto* cap = font->FindGlyphNoFallback('H');
-            const float textCenter = cap ? (cap->Y0 + cap->Y1) * 0.5f * (ImGui::GetFontSize() / font->Size)
-                                         : ImGui::GetFontSize() * 0.5f;
             const float textRight = fitted.truncated ? left + fitted.width : b.x;
             fitted.Draw(
-                {left, std::floor(a.y + h / 2 - textCenter)}, {a.x, a.y, textRight, b.y},
+                {left, std::floor(a.y + h / 2 - CapCenter())}, {a.x, a.y, textRight, b.y},
                 ImGui::GetColorU32(colors.foreground)
             );
             if (fitted.truncated)
                 label.ShowTooltip();
         }
-        ImGui::PopFont();
         return activated;
     }
 

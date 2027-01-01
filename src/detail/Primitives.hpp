@@ -3,6 +3,7 @@
 #include "Control.hpp"
 #include <ImGida/Composition.hpp>
 #include <ImGida/Kbd.hpp>
+#include <vector>
 
 namespace ImGida::Detail {
 
@@ -120,10 +121,10 @@ namespace ImGida::Detail {
     // Draw at the cursor without submitting an item. The caller owns the hit target.
     ImVec2 DrawTextAtCursor(std::string_view text, ImVec4 color, TextLayout layout);
 
-    // Locate a single-line phrase during layout so its hit target follows wrapped text.
+    // Record the visible part of a link on each line, excluding adjacent text.
     struct TextLink {
         std::string_view label;
-        ImVec2 pos{}, size{};
+        std::vector<Rect> parts{};
     };
 
     // Measure or draw a block. Each line uses the given fraction of its spare space as a left inset.
@@ -170,7 +171,8 @@ namespace ImGida::Detail {
         ImVec2 padding,
         const Content& body,
         float width = 0.0f,
-        float rounding = 10.0f
+        float rounding = 10.0f,
+        float minHeight = 0.0f
     );
     bool KeyboardFocusVisible();
     void ValidationRing(ImVec2 min, ImVec2 max, float rounding, float scale, const Theme& theme);

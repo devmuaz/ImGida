@@ -47,7 +47,7 @@ namespace ImGida {
         /// Borrowed texture for the square media tile. Takes precedence over the icon.
         ImTextureRef image{};
 
-        /// Short, single-line phrase in the description to make interactive when onLink is set.
+        /// Make the first matching phrase in the description interactive, including wrapped lines.
         std::string_view link{};
 
         /// Optional action invoked on link activation. The link leaves the decision pending.
@@ -55,6 +55,19 @@ namespace ImGida {
 
         /// Override the active theme and enclosing style scopes for this instance.
         Style style{};
+
+        /// Clear open on confirmation. Set false when an asynchronous task owns dismissal.
+        bool closeOnConfirm = true;
+
+        /// Show progress on the confirmation button and block actions, links and Escape.
+        /// Set open to false when the operation finishes.
+        bool busy = false;
+
+        /// Optional confirmation label during busy frames. Null preserves the normal label.
+        const char* busyLabel = nullptr;
+
+        /// Optional status or error message below the description and above the actions.
+        Content feedback{};
     };
 
     /// Submit the prompt every frame. Cancel receives initial keyboard focus. Escape cancels and backdrop
@@ -66,7 +79,7 @@ namespace ImGida {
     /// @param[in,out] open Set true to present the dialog. Dismissal sets it to false.
     /// @param confirm Non-null, null-terminated UTF-8 confirmation label.
     /// @param cancel Non-null, null-terminated UTF-8 cancellation label.
-    /// @return Confirm or Cancel in the dismissal frame, otherwise None. The host performs the action.
+    /// @return Confirm on activation, Cancel on dismissal by the user, otherwise None.
     [[nodiscard]] DialogResult AlertDialog(
         std::string_view id,
         std::string_view title,
@@ -76,15 +89,15 @@ namespace ImGida {
         const char* cancel = "Cancel"
     );
 
-    /// Submit a confirmation prompt with optional media and a description link. Escape cancels and backdrop
-    /// clicks leave the prompt open.
+    /// Submit a confirmation prompt with optional media and a description link. Escape cancels unless
+    /// busy. Backdrop clicks leave the prompt open.
     ///
     /// @param id Stable ID for the confirmation prompt, unique in the current ImGui ID scope.
     /// @param title Heading describing the decision.
     /// @param description Wrapping explanation of the action and its consequences.
     /// @param[in,out] open Set true to present the dialog. Dismissal sets it to false.
     /// @param options Panel size, action labels, destructive styling, media and link behavior.
-    /// @return Confirm or Cancel in the dismissal frame, otherwise None. The host performs the action.
+    /// @return Confirm on activation, Cancel on dismissal by the user, otherwise None.
     [[nodiscard]] DialogResult AlertDialog(
         std::string_view id,
         std::string_view title,

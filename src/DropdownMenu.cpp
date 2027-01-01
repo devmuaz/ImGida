@@ -29,11 +29,21 @@ namespace ImGida {
         float width,
         Icon icon
     ) {
-        ComponentScope componentScope(Component::DropdownMenu);
-        Detail::PopupTrigger(
-            id, label, items, true, {.width = width, .align = PopoverAlign::Start},
+        DropdownMenu(
+            id, label, items, {.width = width, .align = PopoverAlign::Start},
             {.variant = ButtonVariant::Outline, .icon = icon}
         );
+    }
+
+    void DropdownMenu(
+        std::string_view id,
+        std::string_view label,
+        const Content& items,
+        const PopoverOptions& placement,
+        const ButtonOptions& trigger
+    ) {
+        ComponentScope componentScope(Component::DropdownMenu, placement.style);
+        Detail::PopupTrigger(id, label, items, true, placement, trigger);
     }
 
     void DropdownMenu(

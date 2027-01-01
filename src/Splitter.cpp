@@ -9,7 +9,7 @@
 namespace ImGida {
     bool Splitter(
         std::string_view id,
-        float& firstSize,
+        float& paneSize,
         const Content& first,
         const Content& second,
         const SplitterOptions& options
@@ -32,6 +32,38 @@ namespace ImGida {
         const auto position = [&](float offset) {
             return ImVec2{start.x + (horizontal ? offset : 0), start.y + (horizontal ? 0 : offset)};
         };
+        const auto pane = [&](const char* name, ImVec2 pos, float span, const Content& content,
+                              const SplitterPaneOptions& config) {
+            ImGui::SetCursorScreenPos(pos);
+            const auto region = axes(span, cross);
+            const auto pad = style.padding.value_or(Padding{});
+            const float x = config.padding.x < 0 ? pad.x : config.padding.x;
+            const float y = config.padding.y < 0 ? pad.y : config.padding.y;
+            const ImVec2 inset{std::clamp(x * scale, 0.f, region.x / 2),
+                               std::clamp(y * scale, 0.f, region.y / 2)};
+            if (config.resetScroll && config.resetScroll())
+                ImGui::SetNextWindowScroll({0, 0});
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, inset);
+            const bool visible = ImGui::BeginChild(
+                name, region, ImGuiChildFlags_NavFlattened | ImGuiChildFlags_AlwaysUseWindowPadding,
+                ImGuiWindowFlags_NoBackground
+            );
+            ImGui::PopStyleVar();
+            if (visible && content)
+                content();
+            ImGui::EndChild();
+        };
+        if (options.view != SplitterView::Both) {
+            const bool showFirst = options.view == SplitterView::First;
+            const auto& config = showFirst ? options.first : options.second;
+            if (config.background.w > 0)
+                ImGui::GetWindowDrawList()->AddRectFilled(
+                    start, {start.x + width, start.y + height}, ImGui::GetColorU32(config.background),
+                    std::max(0.f, config.radius) * scale, config.corners
+                );
+            pane(showFirst ? "first" : "second", start, length, showFirst ? first : second, config);
+            return false;
+        }
         if (length < 3) {
             ImGui::Dummy({width, height});
             return false;
@@ -44,8 +76,11 @@ namespace ImGida {
         const float low =
             constrained ? std::clamp(std::round(space * minA / (minA + minB)), 1.f, space - 1) : minA;
         const float high = constrained ? low : space - minB;
-        const float preferred = std::isfinite(firstSize) ? std::round(firstSize * scale) : space * .5f;
-        float split = std::clamp(preferred, low, high);
+        const float preferred = std::isfinite(paneSize) ? std::round(paneSize * scale) : space * .5f;
+        const auto fromAnchor = [&](float value) {
+            return options.anchorSecond ? space - value : value;
+        };
+        float split = std::clamp(fromAnchor(preferred), low, high);
 
         ImGui::BeginGroup();
         ImGui::SetCursorScreenPos(position(split));
@@ -70,7 +105,7 @@ namespace ImGida {
             if (ImGui::IsItemActivated()) {
                 if (options.resetSize && std::isfinite(*options.resetSize) &&
                     ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
-                    delta = std::clamp(std::round(*options.resetSize * scale), low, high) - split;
+                    delta = std::clamp(fromAnchor(std::round(*options.resetSize * scale)), low, high) - split;
                 storage.SetFloat(anchor, along - (split + delta));
             } else
                 delta = along - split - storage.GetFloat(anchor);
@@ -86,8 +121,22 @@ namespace ImGida {
         const bool changed = next != split;
         if (changed) {
             split = next;
-            firstSize = split / scale;
+            paneSize = fromAnchor(split) / scale;
         }
+
+        // Paint in the parent so the backgrounds meet under the divider and stay put
+        // when either pane scrolls. The grip's full width remains interactive.
+        const auto middle = position(split + grip * .5f);
+        const auto extent = axes(0, cross);
+        const auto fill = [&](const SplitterPaneOptions& pane, ImVec2 from, ImVec2 to) {
+            if (pane.background.w > 0)
+                ImGui::GetWindowDrawList()->AddRectFilled(
+                    from, {to.x + extent.x, to.y + extent.y}, ImGui::GetColorU32(pane.background),
+                    std::max(0.f, pane.radius) * scale, pane.corners
+                );
+        };
+        fill(options.first, start, middle);
+        fill(options.second, middle, position(length));
 
         // Initial window focus should not make the first divider look active.
         auto visual = state;
@@ -112,30 +161,12 @@ namespace ImGida {
             } else {
                 if (colors.background)
                     draw.RoundedRect(state.bounds, *colors.background);
-                const auto p = position(split + grip * .5f);
-                const auto extent = axes(0, cross);
-                draw.Line(p, {p.x + extent.x, p.y + extent.y}, ink, line);
+                draw.Line(middle, {middle.x + extent.x, middle.y + extent.y}, ink, line);
             }
         }
 
-        const auto pane = [&](const char* name, ImVec2 pos, float length, const Content& content) {
-            ImGui::SetCursorScreenPos(pos);
-            const auto paneSize = axes(length, cross);
-            const auto pad = style.padding.value_or(Padding{});
-            const ImVec2 inset{std::clamp(pad.x * scale, 0.f, paneSize.x / 2),
-                               std::clamp(pad.y * scale, 0.f, paneSize.y / 2)};
-            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, inset);
-            const bool visible = ImGui::BeginChild(
-                name, paneSize, ImGuiChildFlags_NavFlattened | ImGuiChildFlags_AlwaysUseWindowPadding,
-                ImGuiWindowFlags_NoBackground
-            );
-            ImGui::PopStyleVar();
-            if (visible && content)
-                content();
-            ImGui::EndChild();
-        };
-        pane("first", start, split, first);
-        pane("second", end, space - split, second);
+        pane("first", start, split, first, options.first);
+        pane("second", end, space - split, second, options.second);
         ImGui::EndGroup();
         return changed;
     }

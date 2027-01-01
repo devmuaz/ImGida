@@ -40,6 +40,7 @@ namespace Gallery {
             {"buttonText", "std::string_view", "Choose File", "Label for the file chooser action."},
             {"File placeholder", "std::string_view", "No file chosen",
              "FileInputOptions::placeholder when empty."},
+            {"onSubmit", "Content", "{}", "Handle Enter separately from edits to the text."},
         };
     } // namespace
 

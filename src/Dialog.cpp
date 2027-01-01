@@ -24,7 +24,9 @@ namespace ImGida {
         const DialogOptions& options
     ) {
         ComponentScope componentScope(Component::Dialog, options.style, false);
-        Detail::Modal(id, title, description, open, body, options, Detail::ModalKind::Dialog);
+        Detail::Modal(
+            id, title, description, open, body, options, Detail::ModalKind::Dialog, options.dismissOnEscape
+        );
     }
 
     void DialogParagraph(std::string_view text) {

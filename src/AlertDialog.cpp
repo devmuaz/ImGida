@@ -1,4 +1,5 @@
 #include <ImGida/AlertDialog.hpp>
+#include <ImGida/Spinner.hpp>
 #include <ImGida/Theme.hpp>
 #include "detail/Modal.hpp"
 #include "detail/Primitives.hpp"
@@ -53,21 +54,27 @@ namespace ImGida {
             const float line = std::max(20 * s, ImGui::GetFontSize());
             pos.y += Detail::TextBlock(
                          description, width, line, true, pos, ImGui::GetColorU32(t.mutedText), centered, 0,
-                         options.onLink ? &link : nullptr
+                         options.onLink && !options.busy ? &link : nullptr
             )
                          .y;
-            if (link.size.x > 0) {
-                ImGui::SetCursorScreenPos(link.pos);
-                const bool activated =
-                    ImGui::InvisibleButton("##description-link", link.size, ImGuiButtonFlags_EnableNav);
-                const bool hover = ImGui::IsItemHovered();
+            if (!link.parts.empty()) {
+                bool activated = false, hover = false;
+                int index = 0;
+                for (const auto& part : link.parts) {
+                    ImGui::SetCursorScreenPos(part.min);
+                    // Wrapped lines share a single keyboard stop.
+                    ImGui::PushID(index);
+                    const auto flags = index++ == 0 ? ImGuiButtonFlags_EnableNav : ImGuiButtonFlags_None;
+                    if (ImGui::InvisibleButton("##description-link", {part.Width(), part.Height()}, flags))
+                        activated = true;
+                    hover |= ImGui::IsItemHovered();
+                    ImGui::PopID();
+                }
                 if (hover)
                     ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
-                const float y = link.pos.y + link.size.y - s;
-                draw.AddRectFilled(
-                    {link.pos.x, y - s}, {link.pos.x + link.size.x, y},
-                    ImGui::GetColorU32(hover ? t.text : t.mutedText)
-                );
+                const auto color = ImGui::GetColorU32(hover ? t.text : t.mutedText);
+                for (const auto& part : link.parts)
+                    draw.AddRectFilled({part.min.x, part.max.y - 2 * s}, {part.max.x, part.max.y - s}, color);
                 if (activated)
                     options.onLink();
                 ImGui::SetCursorScreenPos(origin);
@@ -102,38 +109,47 @@ namespace ImGida {
             id, title, description, open,
             [&] {
                 AlertHeader(title, description, options);
-                const auto [t, s] = Detail::ThemeSelection::Current();
+                if (options.feedback) {
+                    ImGui::PushID("##feedback");
+                    options.feedback();
+                    ImGui::PopID();
+                }
+                const float s = CurrentScale();
                 const float room = ImGui::GetContentRegionAvail().x;
                 const float gap = ImGui::GetStyle().ItemSpacing.x;
-                Detail::FontScope face(t.mediumFont);
-                const float natural = Detail::Label(options.cancel).Width() +
-                                      Detail::Label(options.confirm).Width() +
-                                      4 * t.metrics.standard.paddingX * s + gap;
+                const char* label = options.busy && options.busyLabel ? options.busyLabel : options.confirm;
+                ButtonOptions cancel{.variant = ButtonVariant::Outline,
+                                     .state = options.busy ? ButtonState::Disabled : ButtonState::Ready,
+                                     .showDisabledIcon = false};
+                ButtonOptions confirm{.variant = options.destructive ? ButtonVariant::Destructive
+                                                                     : ButtonVariant::Primary,
+                                      .state = options.busy ? ButtonState::Busy : ButtonState::Ready,
+                                      .icon = options.busy ? SpinnerIcon : nullptr};
+                const float natural =
+                    (ButtonWidth(options.cancel, cancel) + ButtonWidth(label, confirm)) * s + gap;
                 const bool split = small || natural > room;
-                const float width = split ? std::max(1.f, (room - gap) / (2 * s)) : 0;
+                if (split)
+                    cancel.width = confirm.width = std::max(1.f, (room - gap) / (2 * s));
                 Detail::ModalFooter(
                     [&] {
-                        if (ImGui::IsWindowAppearing() &&
+                        if (!options.busy && ImGui::IsWindowAppearing() &&
                             (ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_NavEnableKeyboard)) {
                             ImGui::SetKeyboardFocusHere();
                             ImGui::SetNavCursorVisible(true);
                         }
-                        if (Button(
-                                "cancel", options.cancel, {.variant = ButtonVariant::Outline, .width = width}
-                            ))
+                        if (Button("cancel", options.cancel, cancel))
                             open = false;
                         ImGui::SameLine();
-                        const auto variant =
-                            options.destructive ? ButtonVariant::Destructive : ButtonVariant::Primary;
-                        if (Button("confirm", options.confirm, {.variant = variant, .width = width})) {
+                        if (Button("confirm", label, confirm)) {
                             result = DialogResult::Confirm;
-                            open = false;
+                            if (options.closeOnConfirm)
+                                open = false;
                         }
                     },
                     split ? room : natural
                 );
             },
-            {.width = small ? 320.f : 384.f}, Detail::ModalKind::Alert
+            {.width = small ? 320.f : 384.f}, Detail::ModalKind::Alert, !options.busy
         );
         return wasOpen && !open && result == DialogResult::None ? DialogResult::Cancel : result;
     }

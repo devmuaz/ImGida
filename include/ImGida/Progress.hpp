@@ -1,5 +1,11 @@
 #pragma once
 
+#include <ImGida/Style.hpp>
+
+#include <functional>
+#include <optional>
+#include <span>
+#include <string>
 #include <string_view>
 
 namespace ImGida {
@@ -14,5 +20,24 @@ namespace ImGida {
 
     /// Animate progress changes using a stable ID. Honors the theme's motion preference.
     void Progress(std::string_view id, float value, std::string_view label = {}, float width = 0.0f);
+
+    struct SparklineOptions {
+        /// Omitted bounds follow the finite samples. Values outside the range are clipped to its edges.
+        std::optional<float> minimum{}, maximum{};
+        /// Width of the line in logical pixels.
+        float thickness = 1.5f;
+        /// Display the sample under the pointer, with an optional formatter for units.
+        bool showTooltip = true;
+        std::function<std::string(float)> format{};
+        /// Set the line color with foreground. The chart fills its row and is 56 logical pixels tall.
+        Style style{};
+        /// Fade the line color down to transparent at the bottom of the plot.
+        /// Zero (the default) omits the fill. Non-finite values disable it.
+        float fillOpacity = 0;
+    };
+
+    /// Plot a history from left to right. Nonfinite samples leave gaps. A constant series
+    /// with automatic bounds sits at the center. The host retains ownership of the samples.
+    void Sparkline(std::span<const float> samples, const SparklineOptions& options = {});
 
 } // namespace ImGida

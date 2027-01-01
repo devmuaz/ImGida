@@ -4,6 +4,17 @@
 
 namespace ImGida {
 
+    /// Natural width of a status dot and its label, in logical pixels. Does not submit an item.
+    [[nodiscard]] float StatusBadgeWidth(std::string_view text);
+
+    /// Display a small dot followed by a single-line label, without a pill background.
+    /// Use tintText for an active status or turn it off for a muted label.
+    void StatusBadge(std::string_view text, Color dotColor, bool tintText = true);
+
+    /// Preferred width in logical pixels before clipping, using the current badge style.
+    /// Does not submit an item or call the icon renderer.
+    [[nodiscard]] float BadgeWidth(std::string_view text, Icon icon = nullptr);
+
     /// Draw a non-interactive pill with a minimum height of 20 logical pixels. The optional icon leads the
     /// text.
     ///

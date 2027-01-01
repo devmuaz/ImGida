@@ -78,6 +78,7 @@ set(ImGida_components
     Select
     Separator
     Spinner
+    Steps
     Switch
     Table
     Tabs

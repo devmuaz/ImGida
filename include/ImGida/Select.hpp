@@ -6,6 +6,26 @@
 
 namespace ImGida {
 
+    /// A Select-style trigger for a picker managed by the caller, such as a search dialog.
+    struct PickerButtonOptions {
+        std::string_view placeholder{};
+        float width = 0;
+        bool disabled = false;
+        bool invalid = false;
+        Icon icon = nullptr;
+        /// Replaces the default dropdown glyph.
+        Icon trailingIcon = nullptr;
+        Style style{};
+    };
+
+    /// Show a value or placeholder, with a tooltip when the text is shortened. Returns true on
+    /// pointer or keyboard activation. The caller opens the picker and owns its selection.
+    [[nodiscard]] bool PickerButton(
+        std::string_view id,
+        std::string_view value,
+        const PickerButtonOptions& options = {}
+    );
+
     /// Placement, sizing and behavior of a single-choice popup.
     struct SelectOptions {
         /// Align the selected row with its trigger when the viewport permits.
@@ -47,8 +67,17 @@ namespace ImGida {
         Style style{};
     };
 
+    /// Measure the current label (or placeholder) and trigger insets in logical pixels.
+    /// A positive style width wins. The result is independent of the popup and available space.
+    [[nodiscard]] float SelectTriggerWidth(
+        Options choices,
+        int selected,
+        const char* placeholder = "Select an option",
+        const SelectOptions& options = {}
+    );
+
     /// Open the list with a click, Space, Enter or Down. Navigate with arrows or type a prefix of the
-    /// description, falling back to the label for choices without a description. Confirm with Enter or
+    /// label or description. Confirm with Enter or
     /// dismiss with Escape. Use the wheel or edge arrows to scroll long lists.
     ///
     /// @param id Stable ID for the select control, unique in the current ImGui ID scope.
@@ -65,6 +94,27 @@ namespace ImGida {
         const char* placeholder = "Select an option",
         float width = 0.0f,
         const SelectOptions& options = {}
+    );
+
+    struct SelectFieldOptions {
+        std::string_view description{};
+        const char* placeholder = "Select an option";
+        /// Stack the select below the text when the label column would be narrower.
+        float minLabelWidth = 160;
+        /// The trigger fits its value. The popup fits the longest option by default.
+        SelectOptions control{.fitPopup = true};
+        /// Styles the containing FormRow. Use control.style for the select itself.
+        Style style{};
+    };
+
+    /// A responsive FormRow with a right-aligned select sized to its current value.
+    /// Returns true only when the selection changes.
+    [[nodiscard]] bool SelectField(
+        std::string_view id,
+        std::string_view title,
+        Options choices,
+        int& selected,
+        const SelectFieldOptions& options = {}
     );
 
 } // namespace ImGida

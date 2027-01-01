@@ -42,6 +42,7 @@ namespace Gallery {
             "ButtonVariant variant = ButtonVariant::Primary, Icon icon = nullptr);\n"
             "    bool Badge(std::string_view id, std::string_view label, "
             "ButtonVariant variant, Icon icon, IconPosition position);\n"
+            "    float BadgeWidth(std::string_view text, Icon icon = nullptr);\n"
             "}",
             "Static badges display text. Add an ID to receive true on the activation frame. Both forms start "
             "at "

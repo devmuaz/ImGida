@@ -44,8 +44,44 @@ namespace ImGida {
             float padding;
             float diameter;
             float gap;
+            float trailingSize;
             ImVec2 keys;
         };
+
+        struct ButtonMeasure {
+            float height, diameter, gap, paddingX, naturalWidth, requestedWidth, trailingSize;
+            ImVec2 keys;
+        };
+
+        ButtonMeasure MeasureButton(const Detail::Label& text, const ButtonOptions& options) {
+            const auto [theme, scale] = Detail::ThemeSelection::Current();
+            const bool xs = options.size == Size::ExtraSmall;
+            const bool compact = options.size == Size::Compact;
+
+            const auto& metrics = Detail::MetricsFor(theme.metrics, options.size);
+            const float height = Detail::ControlHeight(metrics, scale);
+            const float icon = CurrentStyle().iconSize.value_or(
+                Detail::ButtonIconSize(options.size, text.Empty()) * theme.metrics.iconSize / 16
+            );
+            const float diameter = (options.icon ? icon : theme.metrics.indicatorSize) * scale;
+            const float gap = (xs || compact ? std::min(4.f, theme.metrics.gap) : theme.metrics.gap) * scale;
+            const float indicatorSpace = diameter + gap;
+            const float trailingSize = options.trailingIcon && !text.Empty() ? icon * scale : 0.f;
+            const float trailingSpace = trailingSize > 0 ? trailingSize + gap : 0.f;
+            const float paddingX = metrics.paddingX * scale;
+            const float naturalWidth = options.icon && text.Empty()
+                                           ? height
+                                           : std::ceil(
+                                                 text.Width() + 2.0f * paddingX +
+                                                 (options.icon ? indicatorSpace : 0.f) + trailingSpace
+                                             );
+            auto keys = Detail::Keycaps(nullptr, {}, options.keys);
+            const float suffix = keys.x > 0 ? keys.x + 8 * scale : 0;
+            const float requested = CurrentStyle().width.value_or(options.width);
+            const float requestedWidth = requested > 0.0f ? requested * scale : naturalWidth + suffix;
+            return {height,         diameter,     gap, paddingX, naturalWidth + suffix,
+                    requestedWidth, trailingSize, keys};
+        }
 
         bool DrawContent(
             const Detail::Label& label,
@@ -105,9 +141,10 @@ namespace ImGida {
             }
             const ImU32 color = ImGui::GetColorU32(colors.resting.foreground);
 
-            const auto [padding, diameter, gap, keys] = layout;
+            const auto [padding, diameter, gap, trailingSize, keys] = layout;
             const float suffix = keys.x > 0 ? keys.x + 8 * scale : 0;
-            const float available = max.x - min.x - 2.0f * padding - suffix;
+            const float trailingSpace = trailingSize > 0 ? trailingSize + gap : 0.f;
+            const float available = max.x - min.x - 2.0f * padding - suffix - trailingSpace;
 
             const bool showIndicator =
                 (options.icon || state != ButtonState::Ready) && diameter > 0.0f && diameter <= available &&
@@ -118,7 +155,7 @@ namespace ImGida {
             const float indicatorGap = fitted.width > 0.0f ? gap : 0.0f;
             const float leading = showIndicator ? diameter + indicatorGap : 0.0f;
             const float centerY = (min.y + max.y) * 0.5f;
-            const float startX = (min.x + max.x - fitted.width - leading - suffix) * 0.5f;
+            const float startX = (min.x + max.x - fitted.width - leading - suffix - trailingSpace) * 0.5f;
             const bool trailing =
                 options.iconPosition == IconPosition::Trailing && state != ButtonState::Disabled;
             const float x = startX + (trailing ? 0.0f : leading);
@@ -133,12 +170,16 @@ namespace ImGida {
                 ImVec2 center{startX + (trailing ? fitted.width + indicatorGap : 0.0f) + diameter * 0.5f,
                               centerY};
                 // A disabled container already dims its actions. Keep icon-only actions identifiable.
-                const bool keepIcon = options.state == ButtonState::Ready && options.icon && label.Empty();
+                const bool keepIcon = options.icon && label.Empty() && state == ButtonState::Disabled &&
+                                      (options.state == ButtonState::Ready || !options.showDisabledIcon);
                 const Icon icon = state == ButtonState::Ready || keepIcon ? options.icon
                                   : state == ButtonState::Busy            ? SpinnerIcon
                                                                           : Detail::Icons::Disabled;
                 icon(draw, center, diameter, color);
             }
+            const float endX = startX + fitted.width + leading + trailingSpace;
+            if (trailingSize > 0)
+                options.trailingIcon(draw, {endX - trailingSize / 2, centerY}, trailingSize, color);
             if (keys.x > 0) {
                 KbdGroupOptions caps;
                 if (options.variant == ButtonVariant::Primary ||
@@ -147,15 +188,20 @@ namespace ImGida {
                     tint.w *= .18f;
                     caps.colors = ColorPair{tint, colors.resting.foreground};
                 }
-                Detail::Keycaps(
-                    &draw, {startX + fitted.width + leading + suffix - keys.x, centerY - keys.y / 2},
-                    options.keys, caps
-                );
+                Detail::Keycaps(&draw, {endX + suffix - keys.x, centerY - keys.y / 2}, options.keys, caps);
             }
             return fitted.truncated;
         }
 
     } // namespace
+
+    float ButtonWidth(std::string_view label, const ButtonOptions& options) {
+        const ComponentScope scope(Component::Button, options.style, false);
+        Detail::FontScope face(
+            scope.GetTheme().mediumFont, CurrentStyle().fontSize ? 0.f : Detail::ButtonFontSize(options.size)
+        );
+        return MeasureButton(Detail::Label(label), options).requestedWidth / scope.Scale();
+    }
 
     bool Button(std::string_view id, std::string_view label, const ButtonOptions& options) {
         ComponentScope componentScope(Component::Button, options.style);
@@ -171,39 +217,26 @@ namespace ImGida {
     ) {
         const auto selection = Detail::ThemeSelection::Current();
         const auto& [theme, scale] = selection;
-        const bool xs = options.size == Size::ExtraSmall;
-        const bool compact = options.size == Size::Compact;
         Detail::FontScope face(
             theme.mediumFont, CurrentStyle().fontSize ? 0.f : ButtonFontSize(options.size)
         );
-        const auto& metrics = Detail::MetricsFor(theme.metrics, options.size);
         const Detail::Label text{label};
-        const float height = Detail::ControlHeight(metrics, scale);
-        const float icon = CurrentStyle().iconSize.value_or(
-            ButtonIconSize(options.size, text.Empty()) * theme.metrics.iconSize / 16
-        );
-        const float diameter = (options.icon ? icon : theme.metrics.indicatorSize) * scale;
-        const float gap = (xs || compact ? std::min(4.f, theme.metrics.gap) : theme.metrics.gap) * scale;
+        auto [height, diameter, gap, paddingX, naturalWidth, requestedWidth, trailingSize, keys] =
+            MeasureButton(text, options);
         const float indicatorSpace = diameter + gap;
-        const float paddingX = metrics.paddingX * scale;
-        const float naturalWidth =
-            options.icon && text.Empty()
-                ? height
-                : std::ceil(text.Width() + 2.0f * paddingX + (options.icon ? indicatorSpace : 0.f));
-        auto keys = Detail::Keycaps(nullptr, {}, options.keys);
-        const float suffix = keys.x > 0 ? keys.x + 8 * scale : 0;
-        const float requested = CurrentStyle().width.value_or(options.width);
-        const float requestedWidth = requested > 0.0f ? requested * scale : naturalWidth + suffix;
         const float width = std::clamp(requestedWidth, 1.0f, std::max(1.0f, room));
         const bool hasIndicator = options.state == ButtonState::Disabled
                                       ? options.showDisabledIcon || text.Empty()
                                       : options.icon || options.state == ButtonState::Busy;
         // Drop optional hints before truncating the action or displacing its icon.
-        if (width < naturalWidth + suffix || keys.y > height)
+        if (width < naturalWidth || keys.y > height)
             keys = {};
+        const float minPadding = std::max(0.f, std::min({3.f * scale, width * .1f, paddingX}));
+        const float spare = width - text.Width() - (hasIndicator ? indicatorSpace : 0.f);
+        if (spare < trailingSize + gap + 2 * minPadding)
+            trailingSize = 0;
         const float padding = std::clamp(
-            (width - text.Width() - (hasIndicator ? indicatorSpace : 0.f)) * .5f,
-            std::max(0.f, std::min({3.0f * scale, width * 0.1f, paddingX})), std::max(0.f, paddingX)
+            (spare - (trailingSize > 0 ? trailingSize + gap : 0.f)) * .5f, minPadding, std::max(0.f, paddingX)
         );
         const float rounding =
             ResolveRadius(options, theme.metrics.radius, scale, std::min(width, height) * 0.5f);
@@ -235,7 +268,8 @@ namespace ImGida {
                 return input.activated;
             }
             truncated = DrawContent(
-                text, {padding, diameter, gap, keys}, selection, state, rounding, options, popupOpen, input
+                text, {padding, diameter, gap, trailingSize, keys}, selection, state, rounding, options,
+                popupOpen, input
             );
         }
 

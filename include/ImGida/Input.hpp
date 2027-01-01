@@ -2,6 +2,7 @@
 
 #include <ImGida/Style.hpp>
 
+#include <functional>
 #include <string>
 #include <string_view>
 
@@ -29,6 +30,12 @@ namespace ImGida {
 
         /// Override the active theme and enclosing style scopes for this instance.
         Style style{};
+
+        /// Called when Enter submits a focused single-line editor. Submission alone is not an edit.
+        std::function<void()> onSubmit{};
+
+        /// Accept a Unicode code point from typing or pasting. Existing text is left untouched.
+        std::function<bool(char32_t)> filter{};
     };
 
     /// Edit a single line with Dear ImGui selection, undo, clipboard and input method support. Click or Tab

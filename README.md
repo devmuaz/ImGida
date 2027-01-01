@@ -24,7 +24,7 @@ The name honors Iraq’s scribal tradition. In **ImGida**, the first two letters
 
 ## Documentation
 
-**[Browse all 296 examples](docs/USAGE.md)** or choose a component below. Expand **Show C++** under any preview to copy the code without cloning or building the gallery.
+**[Browse all 298 examples](docs/USAGE.md)** or choose a component below. Expand **Show C++** under any preview to copy the code without cloning or building the gallery.
 
 | Category          | Components                                                                                                                                                                                                                                                                                                                                                                         |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

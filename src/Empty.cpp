@@ -1,6 +1,8 @@
 #include <ImGida/Empty.hpp>
+#include <ImGida/Layout.hpp>
 #include <ImGida/Theme.hpp>
 #include "detail/Primitives.hpp"
+#include <algorithm>
 
 namespace ImGida {
     void EmptyMedia(Icon icon) {
@@ -30,6 +32,8 @@ namespace ImGida {
         ComponentScope componentScope(Component::Empty, options.style);
         const auto [t, s] = Detail::ThemeSelection::Current();
         constexpr float padding = 24, radius = 14;
+        const float minimum =
+            options.fillHeight ? std::max(options.minHeight, AvailableHeight()) : options.minHeight;
         auto body = [&] {
             ImGui::PushStyleVarY(ImGuiStyleVar_ItemSpacing, 16 * s);
             Detail::CenterSlot("media", media);
@@ -54,18 +58,16 @@ namespace ImGida {
             Detail::CenterSlot("footer", options.footer);
             ImGui::PopStyleVar();
         };
-        if (options.minHeight > 0)
-            ImGui::SetNextWindowSizeConstraints({0, options.minHeight * s}, {FLT_MAX, FLT_MAX});
         Detail::Panel(
             id, options.background, false, {padding, padding},
             [&] {
-                const float innerHeight = (options.minHeight - 2 * padding) * s;
+                const float innerHeight = (minimum - 2 * padding) * s;
                 if (innerHeight > 0)
                     Detail::CenterSlot("body", body, innerHeight);
                 else
                     body();
             },
-            0, radius
+            0, radius, minimum
         );
         if (options.outline && ImGui::IsItemVisible())
             Detail::DashedRect(

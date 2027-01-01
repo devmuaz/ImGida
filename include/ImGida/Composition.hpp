@@ -2,6 +2,7 @@
 
 #include <ImGida/Button.hpp>
 #include <functional>
+#include <optional>
 #include <span>
 #include <string_view>
 
@@ -43,6 +44,12 @@ namespace ImGida {
 
         /// Muted supporting text in Select, Combobox and radio groups.
         const char* description = "";
+
+        /// Short, non-interactive count shown after the label in Tabs.
+        const char* badge = "";
+
+        /// Leading status dot in Select's trigger and choice rows. Takes precedence over the row icon.
+        std::optional<Color> dotColor{};
     };
 
     /// Options in display order. Keep the array and its referenced strings alive until the component returns.

@@ -28,6 +28,10 @@ bool MenubarWithIcons() {
              );
          }},
     };
-    Menubar("files", menus);
+    const MenubarAction actions[] = {{.id = "save",
+                                      .label = "Save",
+                                      .onActivate = [&] { activated = true; },
+                                      .icon = Lucide::ImGui::Save}};
+    Menubar("files", menus, {.actions = actions});
     return activated;
 }

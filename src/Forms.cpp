@@ -55,7 +55,9 @@ namespace ImGida {
             {.placeholder = options.placeholder,
              .width = width,
              .disabled = options.disabled,
-             .style = editor},
+             .invalid = options.invalid,
+             .style = editor,
+             .onSubmit = options.onSubmit},
             slots
         );
         // The editor has already been submitted when its trailing action fires.
@@ -179,7 +181,8 @@ namespace ImGida {
         Detail::Skin skin(id);
         const float width = std::max(1.f, ImGui::GetContentRegionAvail().x);
         const float gap = std::max(0.f, scope.GetStyle().gap.value_or(theme.spacing.large)) * scale;
-        const float trailing = std::max(0.f, options.controlWidth) * scale;
+        const float preferred = options.measureControl ? options.measureControl() : options.controlWidth;
+        const float trailing = std::max(0.f, preferred) * scale;
         const bool hasText = !title.empty() || !options.description.empty();
         const bool stack =
             trailing <= 0 || width < trailing + gap + std::max(0.f, options.minLabelWidth) * scale;
@@ -230,7 +233,9 @@ namespace ImGida {
             const float x = stack ? start.x : start.x + width - trailing;
             const float y = stack ? (hasText ? textHeight + theme.spacing.medium * scale : 0)
                                   : (rowHeight - estimate) / 2;
-            ImGui::SetCursorScreenPos({x, start.y + y});
+            // Child windows snap to pixels. A fractional group origin would feed the rounding
+            // difference into the next height estimate and shift the control on every frame.
+            ImGui::SetCursorScreenPos({x, std::round(start.y + y)});
             ImGui::BeginGroup();
             if (focus && !options.disabled)
                 ImGui::SetKeyboardFocusHere();

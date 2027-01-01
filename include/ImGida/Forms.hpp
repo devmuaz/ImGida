@@ -17,6 +17,10 @@ namespace ImGida {
         /// Override the built-in magnifying glass.
         Icon icon = nullptr;
         Style style{};
+        /// Show the validation border while the query is invalid.
+        bool invalid = false;
+        /// Called once when Enter submits this search, independently of query edits.
+        Content onSubmit{};
     };
 
     /// A UTF-8 input with a leading icon and optional clear button. Filtering stays in the host.
@@ -57,6 +61,9 @@ namespace ImGida {
         float minLabelWidth = 160;
         bool disabled = false;
         Style style{};
+        /// Measure the preferred width in logical pixels under the row's font and style.
+        /// When supplied, this runs once before layout and takes precedence over controlWidth.
+        std::function<float()> measureControl{};
     };
 
     /// Wrap the title and optional description beside one trailing control. The callback

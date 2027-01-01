@@ -25,6 +25,8 @@ namespace Gallery {
             {"minHeight", "float", "0", "Minimum panel height including padding, in logical pixels."},
             {"footer", "Content", "{}", "A separately centered row below the actions."},
             {"icon", "Icon", "Required", "A 16 px glyph inside a 32 px muted tile."},
+            {"fillHeight", "bool", "false",
+             "Center the content in the space remaining below previous controls."},
         };
     } // namespace
 

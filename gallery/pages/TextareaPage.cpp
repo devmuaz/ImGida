@@ -10,6 +10,8 @@ namespace Gallery {
              Samples::TextareaDisabled, 320},
             {"Invalid", "Enter a message to clear the validation error.", Samples::TextareaInvalid, 320},
             {"Button", "Pair a textarea with a full-width submit button.", Samples::TextareaButton, 320},
+            {"Read-only output", "Search the output and press Enter to select a match for copying.",
+             Samples::TextareaOutput, 320},
         };
 
         constexpr Parameter parameters[] = {
@@ -24,6 +26,9 @@ namespace Gallery {
             {"resize.height", "float&", "Required", "Caller-owned height for the resizable overload."},
             {"resize.minHeight", "float", "64", "Minimum height with room for a line and the grip."},
             {"resize.maxHeight", "float", "0", "Maximum height. Zero removes the upper limit."},
+            {"scroll", "TextScroll", "Preserve", "Send Top or Bottom to move the output on this frame."},
+            {"reveal", "optional<TextRange>", "{}", "Reveal a half-open UTF-8 byte range in the output."},
+            {"select", "bool", "false", "Focus the output and select the revealed range."},
         };
     } // namespace
 
@@ -37,6 +42,8 @@ namespace Gallery {
             "const InputOptions& options = {}, float height = 64);\n"
             "    bool Textarea(std::string_view id, std::string& value, "
             "const InputOptions& options, TextareaResize resize);\n"
+            "    void TextOutput(std::string_view id, std::string& value, const TextOutputOptions& options = "
+            "{});\n"
             "}",
             "Enter starts a new line. Tab moves to the next control. Long lines wrap. "
             "Textarea returns true only when the text changes. Password masking applies to Input only.",

@@ -35,6 +35,45 @@ namespace ImGida::Tests {
         host.Frame(sizes);
         host.Frame(sizes);
 
+        host.Frame([&] {
+            ThemeScope theme(LightTheme(), scale);
+            static float leadX, endX;
+            const ButtonOptions pair{
+                .icon = [](ImDrawList&, ImVec2 center, float, ImU32) { leadX = center.x; },
+                .trailingIcon = [](ImDrawList&, ImVec2 center, float, ImU32) { endX = center.x; },
+            };
+            leadX = endX = 0;
+            const float width = ButtonWidth("Sort", pair);
+            Check(!leadX && !endX, "measuring a button does not paint either glyph");
+            (void)Button("sort", "Sort", pair);
+            Check(
+                leadX > ImGui::GetItemRectMin().x && endX > leadX && endX < ImGui::GetItemRectMax().x &&
+                    std::abs(width * scale - ImGui::GetItemRectSize().x) < .01f,
+                "glyphs flank the label within the measured width"
+            );
+            leadX = endX = 0;
+            auto narrow = pair;
+            narrow.width = 32;
+            (void)Button("compact", "Sort", narrow);
+            Check(leadX > 0 && !endX, "narrow buttons drop the extra glyph first");
+        });
+
+        const Content inactive = [&] {
+            ThemeScope theme(LightTheme(), scale);
+            diameter = 0;
+            Check(
+                !Button(
+                    "previous", "", {.state = ButtonState::Disabled, .icon = probe, .showDisabledIcon = false}
+                ),
+                "an identifiable disabled action ignores clicks"
+            );
+            Check(diameter == 16 * scale, "an icon button can keep its glyph when disabled");
+            diameter = 0;
+            (void)Button("next", "", {.state = ButtonState::Disabled, .icon = probe});
+            Check(diameter == 0, "disabled buttons show the standard indicator by default");
+        };
+        host.Click({16 * scale, 16 * scale}, inactive);
+
         bool busy = false;
         ImVec2 center{}, readySize{};
         int clicks = 0;
@@ -52,6 +91,10 @@ namespace ImGida::Tests {
             const auto a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
             center = {(a.x + b.x) / 2, (a.y + b.y) / 2};
             const auto size = ImGui::GetItemRectSize();
+            const float width =
+                ButtonWidth("Downloading", {.variant = ButtonVariant::Outline, .icon = TestIcon});
+            Check(std::abs(size.x - width * scale) < .01f, "measured width includes icon and label");
+            Check(ButtonWidth("Title", {.width = 150}) == 150, "measurement respects explicit width");
             if (!busy) {
                 readySize = size;
                 return;

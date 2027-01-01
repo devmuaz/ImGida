@@ -5,6 +5,7 @@
 
 #include <ImGida/Button.hpp>
 #include <ImGida/Empty.hpp>
+#include <ImGida/Layout.hpp>
 
 #include <cmath>
 
@@ -63,5 +64,70 @@ namespace ImGida::Tests {
         settle();
         Check(size.y > minHeight * scale && size.y < 360 * scale, "empty panel grows to fit its content");
         Check(std::abs(panel.y + size.y / 2 - link.y - 40 * scale) <= 2, "empty footer keeps bottom padding");
+
+        // A single description line ends at a fractional height with a 14 px font.
+        const Content noResults = [&] {
+            ThemeScope scope(theme, scale);
+            Empty(
+                "results", "No matches", "Try a different name.", {},
+                [&] {
+                    EmptyMedia(TestIcon);
+                    media = center();
+                },
+                {.minHeight = minHeight}
+            );
+        };
+        auto settledY = [&](float height) {
+            minHeight = height;
+            for (int i = 0; i < 5; ++i)
+                host.Frame(noResults);
+            const float y = media.y;
+            for (int i = 0; i < 6; ++i) {
+                host.Frame(noResults);
+                Check(media.y == y, "empty content stays still across idle frames");
+            }
+            return y;
+        };
+        const float tallY = settledY(390);
+        Check(std::abs(tallY - settledY(310) - 40 * scale) <= 1, "empty content recenters after resizing");
+
+        host.Frame([&] {
+            ThemeScope scope(theme, scale);
+            Spacer(40);
+            const float height = ImGui::GetContentRegionAvail().y;
+            Empty("remaining", "No matches", {}, {}, {}, {.fillHeight = true});
+            Check(
+                std::abs(ImGui::GetItemRectSize().y - height) <= 1,
+                "empty state fills the space below other controls"
+            );
+        });
+
+        // A previously tall result can bring up a scrollbar. Make the new text fit on one
+        // line only when the scrollbar is absent, with room for exactly one line vertically.
+        constexpr auto message = "Try a different name, version, or path.";
+        bool tall = true;
+        const Content wrapped = [&] {
+            ThemeScope scope(theme, scale);
+            const float width = ImGui::CalcTextSize(message).x / scale + 50;
+            ScrollArea(
+                "list",
+                [&] {
+                    Empty("matches", "", tall ? "One\nTwo\nThree" : message, {}, {}, {.fillHeight = true});
+                    size = ImGui::GetItemRectSize();
+                },
+                {.width = width, .height = 80}
+            );
+        };
+        host.Frame(wrapped);
+        tall = false;
+        for (int i = 0; i < 9; ++i)
+            host.Frame(wrapped);
+        const auto stable = size;
+        for (int i = 0; i < 6; ++i) {
+            host.Frame(wrapped);
+            Check(
+                size.x == stable.x && size.y == stable.y, "wrapped empty panel and scrollbar settle together"
+            );
+        }
     }
 } // namespace ImGida::Tests

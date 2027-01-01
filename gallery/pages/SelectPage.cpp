@@ -52,8 +52,13 @@ namespace Gallery {
             "    bool Select(std::string_view id, Options choices, int& selected, "
             "const char* placeholder = \"Select an option\", float width = 0, "
             "const SelectOptions& options = {});\n"
+            "    float SelectTriggerWidth(Options choices, int selected, const char* placeholder = \"Select "
+            "an option\", const SelectOptions& options = {});\n"
+            "    bool SelectField(std::string_view id, std::string_view title, Options choices, int& "
+            "selected, const SelectFieldOptions& options = {});\n"
             "}",
-            "Returns true when the index changes. Press Space, Enter or Down to open. "
+            "SelectField places a content-sized Select beside a label. Both return true when the index "
+            "changes. Press Space, Enter or Down to open. "
             "Use the arrow keys or type a prefix, then press Enter to choose or Escape to cancel.",
             parameters,
             288};

@@ -76,7 +76,13 @@ namespace ImGida::Detail {
                     CurrentStyle().radius.value_or(command ? 10 : 8) * scale
                 );
             float leading = option.icon ? (command ? 24 : 22) * scale : 0;
-            if (option.icon)
+            if (option.dotColor) {
+                leading = ChoiceDotWidth(theme) * scale;
+                draw->AddCircleFilled(
+                    {a.x + (inset + ChoiceDotRadius) * scale, (a.y + b.y) / 2}, ChoiceDotRadius * scale,
+                    ImGui::GetColorU32(*option.dotColor)
+                );
+            } else if (option.icon)
                 option.icon(
                     *draw, {a.x + 16 * scale, (a.y + b.y) / 2}, 16 * scale,
                     ImGui::GetColorU32(command ? theme.text : theme.mutedText)
@@ -117,7 +123,7 @@ namespace ImGida::Detail {
                 );
                 if (!command && option.description && *option.description && !fit.truncated) {
                     const float x = left + 8 * scale + fit.width;
-                    const float room = b.x - 8 * scale - space - x;
+                    const float room = b.x - inset * scale - space - x;
                     if (room > 0)
                         Label(option.description)
                             .Fit(room)
@@ -146,16 +152,23 @@ namespace ImGida::Detail {
         return ImGui::IsItemActive() || ImGui::IsItemFocused() || ImGui::IsItemDeactivated();
     }
 
+    float PickerInsets(const Theme& theme) {
+        return 2 * theme.metrics.standard.paddingX + theme.metrics.iconSize + 2;
+    }
+
     bool PickerTrigger(
         Skin& skin,
-        const char* value,
+        std::string_view value,
         bool muted,
         float width,
         bool locked,
         bool error,
         bool pressedFill,
         const Renderer& render,
-        Component component
+        Component component,
+        Icon leading,
+        Icon trailing,
+        std::optional<Color> dotColor
     ) {
         const auto& [t, s] = skin.style;
         const float w = skin.Width(width), h = ImGui::GetFrameHeight();
@@ -180,7 +193,7 @@ namespace ImGida::Detail {
             input.invalid = invalid;
             input.selected = !muted;
             if (input.visible)
-                render({input, Draw{}, value ? value : "", s, component});
+                render({input, Draw{}, value, s, component});
             ImGui::EndDisabled();
             return activated;
         }
@@ -191,18 +204,35 @@ namespace ImGida::Detail {
                                                        : t.inputFill;
             JoinedFrame(pos, ImGui::GetItemRectMax(), t.metrics.radius * s, corners, fill, border, s);
         }
-        Label label(value ? value : "");
+        Label label(value);
         const float inset = t.metrics.standard.paddingX;
         const float icon = t.metrics.iconSize;
-        auto fit = label.Fit(std::max(0.f, w - (2 * inset + icon + 2) * s));
+        const auto ink = ImGui::GetColorU32(t.mutedText);
+        const float room = w - PickerInsets(t) * s;
+        float prefix = 0;
+        if (dotColor && room >= ChoiceDotWidth(t) * s) {
+            prefix = ChoiceDotWidth(t) * s;
+            draw->AddCircleFilled(
+                {pos.x + (inset + ChoiceDotRadius) * s, pos.y + h / 2}, ChoiceDotRadius * s,
+                ImGui::GetColorU32(*dotColor)
+            );
+        } else if (leading && room > (icon + t.metrics.gap) * s) {
+            prefix = (icon + t.metrics.gap) * s;
+            leading(*draw, {pos.x + (inset + icon / 2) * s, pos.y + h / 2}, icon * s, ink);
+        }
+        // Converting a measured width to logical pixels and back can lose a fraction of a pixel.
+        auto fit = label.Fit(std::max(0.f, room - prefix + .001f));
         fit.Draw(
-            {pos.x + inset * s, pos.y + (h - ImGui::GetFontSize()) / 2},
+            {pos.x + inset * s + prefix, pos.y + (h - ImGui::GetFontSize()) / 2},
             {pos.x, pos.y, pos.x + w - (icon + 4) * s, pos.y + h},
             ImGui::GetColorU32(muted ? t.mutedText : t.text)
         );
-        Icons::Expand(
-            *draw, {pos.x + w - (icon / 2 + 8) * s, pos.y + h / 2}, icon * s, ImGui::GetColorU32(t.mutedText)
-        );
+        if (fit.truncated)
+            label.ShowTooltip();
+        if (w >= (icon + 8) * s) {
+            const Icon glyph = trailing ? trailing : Icons::Expand;
+            glyph(*draw, {pos.x + w - (icon / 2 + 8) * s, pos.y + h / 2}, icon * s, ink);
+        }
         if (!disabled && KeyboardFocusVisible())
             FocusBorder(
                 pos, ImGui::GetItemRectMax(), t.metrics.radius * s,

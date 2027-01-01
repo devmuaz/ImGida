@@ -106,6 +106,18 @@ namespace ImGida {
         }
     } // namespace
 
+    float TextWidth(std::string_view text, const TypographyOptions& options) {
+        if (text.empty())
+            return 0;
+        const ComponentScope scope(Component::Text, options.style, false);
+        const auto& style = scope.GetStyle();
+        const float width = style.width.value_or(options.width);
+        if (width > 0)
+            return width;
+        const float padding = std::max(0.f, style.padding.value_or(Padding{}).x);
+        return ImGui::CalcTextSize(text.data(), text.data() + text.size()).x / scope.Scale() + 2 * padding;
+    }
+
     void Text(std::string_view text, const TypographyOptions& options) {
         RenderText(Component::Text, {}, text, options);
     }
@@ -120,6 +132,57 @@ namespace ImGida {
 
     void Caption(std::string_view text, const TypographyOptions& options) {
         RenderText(Component::Caption, {}, text, options);
+    }
+
+    void Property(std::string_view label, std::string_view value, const PropertyOptions& options) {
+        if (label.empty() && value.empty())
+            return;
+        const ComponentScope scope(Component::Property, options.style);
+        const auto& theme = scope.GetTheme();
+        const auto& style = scope.GetStyle();
+        const float scale = scope.Scale();
+        const auto pad = style.padding.value_or(Padding{});
+        const float px = std::max(0.f, pad.x) * scale;
+        const float py = std::max(0.f, pad.y) * scale;
+        const Detail::Skin skin("property");
+        const float width = skin.Width(0);
+        const float room = std::max(1.f, width - 2 * px);
+        const float line = std::round(ImGui::GetFontSize() * 20 / 14);
+        const float gap = std::max(0.f, style.gap.value_or(theme.spacing.medium)) * scale;
+        const auto left = Detail::TextBlock(label, room, line, true);
+        const auto right = Detail::TextBlock(value, room, line, true);
+        const bool stack =
+            options.stacked || left.y > line || right.y > line || left.x + gap + right.x > room;
+        const float contentHeight = stack ? left.y + right.y : std::max(left.y, right.y);
+        const float height = std::max(contentHeight + 2 * py, style.height.value_or(0) * scale);
+        ImGui::Dummy({width, height});
+        const auto item = Behavior::LastItem();
+        if (!item.visible)
+            return;
+        const auto colors = style.Resolve(item);
+        const Detail::StateOpacity opacity(colors);
+        const auto bounds = item.bounds;
+        const float radius = style.radius.value_or(theme.metrics.radius) * scale;
+        Draw draw;
+        if (colors.background)
+            draw.RoundedRect(bounds, *colors.background, radius);
+        if (colors.border || style.borderWidth)
+            draw.Outline(
+                bounds, colors.border.value_or(theme.border), radius,
+                style.borderWidth.value_or(theme.metrics.borderWidth) * scale
+            );
+        Vec2 pos{bounds.min.x + px, bounds.min.y + (height - contentHeight) * .5f};
+        draw.Clip(bounds, [&] {
+            Detail::TextBlock(
+                label, room, line, true, pos, ImGui::GetColorU32(options.labelColor.value_or(theme.mutedText))
+            );
+            if (stack)
+                pos.y += left.y;
+            Detail::AlignedTextBlock(
+                value, room, line, true, pos, ImGui::GetColorU32(colors.foreground.value_or(theme.text)),
+                stack || label.empty() ? 0.f : 1.f
+            );
+        });
     }
 
     void Code(std::string_view text, const TypographyOptions& options) {

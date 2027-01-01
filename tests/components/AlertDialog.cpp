@@ -4,6 +4,7 @@
 
 #include <ImGida/AlertDialog.hpp>
 #include <ImGida/Icon.hpp>
+#include <ImGida/Typography.hpp>
 
 #include <cmath>
 
@@ -27,9 +28,10 @@ namespace ImGida::Tests {
         int links = 0, decisions = 0;
         DialogResult last = DialogResult::None;
         AlertDialogOptions options{.confirm = "Share", .icon = probe};
+        std::string_view description = "First line\nSettings";
         const Content body = [&] {
             ThemeScope scope(theme, scale);
-            auto result = AlertDialog("confirm", "Confirm?", "First line\nSettings", open, options);
+            auto result = AlertDialog("confirm", "Confirm?", description, open, options);
             if (result != DialogResult::None) {
                 last = result;
                 ++decisions;
@@ -92,5 +94,52 @@ namespace ImGida::Tests {
         host.Click({pos.x + size.x / 2 + 15 * scale, pos.y + size.y - 32 * scale}, body);
         settle();
         Check(!open && last == DialogResult::Confirm && decisions == 4, "right half confirms a narrow alert");
+
+        open = true;
+        options.closeOnConfirm = false;
+        options.busyLabel = "Deleting...";
+        settle();
+        const auto action = [&](float side) {
+            host.Click({pos.x + size.x * side, pos.y + size.y - 32 * scale}, body);
+        };
+        action(.75f);
+        const float idleHeight = size.y;
+        int messages = 0;
+        options.feedback = [&] {
+            ++messages;
+            Caption("Working...");
+        };
+        options.busy = true;
+        settle();
+        Check(messages == 6 && size.y > idleHeight, "feedback draws once per frame above the footer");
+        Check(
+            open && last == DialogResult::Confirm && decisions == 5,
+            "asynchronous confirmation fires once and leaves the dialog open"
+        );
+        action(.75f);
+        action(.25f);
+        host.Click({pos.x + size.x / 2, pos.y + 132 * scale}, body);
+        host.Key(ImGuiKey_Escape, body);
+        settle();
+        Check(open && decisions == 5 && links == 1, "busy prompt blocks clicks, links and Escape");
+        open = false;
+        const int shown = messages;
+        settle();
+        Check(!open && decisions == 5 && messages == shown, "closing stops feedback without a cancellation");
+        open = true;
+        options.busy = false;
+        options.feedback = {};
+        description =
+            "First line\nReview the current software license terms and conditions before proceeding";
+        options.link = description.substr(description.find('\n') + 1);
+        settle();
+        const float center = pos.x + size.x / 2;
+        host.Click({center, pos.y + 112 * scale}, body);
+        Check(links == 1, "adjacent text is outside the link");
+        host.Click({center, pos.y + 132 * scale}, body);
+        host.Click({center, pos.y + 152 * scale}, body);
+        Check(links == 3 && open && decisions == 5, "both lines of a wrapped link leave the prompt open");
+        host.Key(ImGuiKey_Escape, body);
+        Check(!open && last == DialogResult::Cancel && decisions == 6, "idle prompt allows Escape again");
     }
 } // namespace ImGida::Tests

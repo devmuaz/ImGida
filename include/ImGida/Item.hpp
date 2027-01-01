@@ -15,7 +15,11 @@ namespace ImGida {
         Outline,
 
         /// Fill the row with the neutral background.
-        Muted
+        Muted,
+
+        /// A dense list row with centered media and a single-line description. Hover and selection
+        /// use neutral colors, with a fine outline on the selected row.
+        List
     };
 
     /// Spacing and typography presets for item rows.
@@ -44,17 +48,75 @@ namespace ImGida {
         /// Optional borrowed texture drawn as a square above the row, spanning the content width.
         ImTextureRef header{};
 
-        /// Muted inline text following the title when space permits.
+        /// Muted inline text following a single-line title when space permits.
         std::string_view titleSuffix{};
 
         /// Override the active theme and enclosing style scopes for this instance.
+        /// With borderWidth set to zero, keyboard focus uses the hover fill unless a focused
+        /// background is specified. The inset divider remains independent of row borders.
         Style style{};
+
+        /// Highlight the selected ItemButton. The caller owns selection.
+        bool selected = false;
+
+        /// Reserve a known trailing slot width in logical pixels, for example BadgeWidth(label).
+        /// Zero reuses the previous measurement.
+        float trailingWidth = 0;
+
+        /// Move trailing content below the text if its column would be narrower than this.
+        /// Zero keeps trailing content beside the text.
+        float minTextWidth = 0;
+
+        /// Optional independent controls at the far right of the row. These stay beside the text
+        /// even when the trailing decoration moves below it. Use Row for multiple actions.
+        Content actions{};
+
+        /// Reserve space for the independent controls in logical pixels. A zero dimension reuses
+        /// the previous measurement. Providing both dimensions avoids a first-frame adjustment.
+        Vec2 actionSize{};
+
+        /// Draw a fine inset separator in the gap above the row.
+        bool divider = false;
+
+        /// Override the divider alone without tinting row content or outlines.
+        std::optional<Color> dividerColor{};
+
+        /// Wrap long titles within the text column and grow the row to fit.
+        /// Multi-line titles omit titleSuffix. Description wrapping follows the row variant.
+        bool wrapTitle = false;
+    };
+
+    /// Scope a common style to a list of Item and ItemButton rows. Create one list per draw,
+    /// and call Next once for each row that passes the filter.
+    class ItemList {
+      public:
+        explicit ItemList(const Style& style = {}, std::optional<Color> dividerColor = {})
+            : m_Style(Component::Item, style), m_DividerColor(dividerColor) {
+        }
+
+        /// Separate every pair of visible rows, including the rows around a selection.
+        [[nodiscard]] ItemOptions Next(ItemOptions row = {}) {
+            row.divider = !m_Empty;
+            if (!row.dividerColor)
+                row.dividerColor = m_DividerColor;
+            m_Empty = false;
+            return row;
+        }
+
+        [[nodiscard]] bool Empty() const noexcept {
+            return m_Empty;
+        }
+
+      private:
+        StyleScope m_Style;
+        std::optional<Color> m_DividerColor;
+        bool m_Empty = true;
     };
 
     /// Compose a row with leading media and independently interactive actions. The row itself is passive.
     ///
     /// @param id Stable ID for the item, unique in the current ImGui ID scope.
-    /// @param title Single-line heading. Long titles are shortened to fit.
+    /// @param title Heading shortened to fit unless options.wrapTitle is enabled.
     /// @param description Optional wrapping text below the title.
     /// @param variant Background and border for this row.
     /// @param media Optional callback to draw content to the left of the text.
@@ -70,11 +132,12 @@ namespace ImGida {
         const ItemOptions& options = {}
     );
 
-    /// Make the entire row one pointer and keyboard target. Use decorative content in both slots. With
-    /// ItemSize::Menu, activation closes the current popup.
+    /// Make the row a pointer and keyboard target. The media and trailing decorations are part of
+    /// that target. Controls in options.actions have separate hit areas and focus. With ItemSize::Menu,
+    /// activating the row closes the current popup.
     ///
     /// @param id Stable ID for the item, unique in the current ImGui ID scope.
-    /// @param title Single-line heading. Long titles are shortened to fit.
+    /// @param title Heading shortened to fit unless options.wrapTitle is enabled.
     /// @param description Optional wrapping text below the title.
     /// @param variant Background and border for this row.
     /// @param media Draw optional leading decoration without interactive controls.

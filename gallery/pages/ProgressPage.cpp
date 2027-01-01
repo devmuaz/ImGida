@@ -8,6 +8,8 @@ namespace Gallery {
              Samples::ProgressLabel, 384},
             {"Controlled", "Drag the slider or use the arrow keys to change the progress.",
              Samples::ProgressControlled, 384},
+            {"History", "Hover over the history to inspect a sample. A property shows the latest value.",
+             Samples::ProgressHistory, 384},
         };
 
         constexpr Parameter parameters[] = {
@@ -16,6 +18,17 @@ namespace Gallery {
             {"width", "float", "0", "Width in logical pixels. Zero fills the available space."},
             {"id", "std::string_view", "Optional",
              "Use the ID overload for smooth changes. Keep the ID stable across frames."},
+            {"labels", "span<const string_view>", "Required for Steps",
+             "Ordered stage names. They appear in tooltips when the row is narrow."},
+            {"current", "int", "Required for Steps",
+             "Zero-based active stage. Pass the stage count to mark all complete."},
+            {"completedIcon", "Icon", "nullptr", "Replace the check mark on completed stages."},
+            {"samples", "span<const float>", "Required",
+             "Sparkline history ordered from oldest to newest. Nonfinite values leave gaps."},
+            {"minimum, maximum", "optional<float>", "Auto",
+             "Clamp the history to a fixed range or fit the finite values."},
+            {"format", "function", "{}",
+             "Format the sample in the tooltip. Set showTooltip to false to hide it."},
         };
     } // namespace
 
@@ -28,6 +41,9 @@ namespace Gallery {
             "    void Progress(float value, std::string_view label = {}, float width = 0.0f);\n"
             "    void Progress(std::string_view id, float value, std::string_view label = {}, float width = "
             "0.0f);\n"
+            "    void Steps(std::string_view id, std::span<const std::string_view> labels, int current, "
+            "const StepsOptions& options = {});\n"
+            "    void Sparkline(std::span<const float> samples, const SparklineOptions& options = {});\n"
             "}",
             "Pass the current fraction each frame. The bar displays the value without taking keyboard focus.",
             parameters,

@@ -8,6 +8,14 @@
 
 namespace ImGida {
 
+    /// Remaining content space at the cursor in logical pixels, clamped to zero.
+    [[nodiscard]] float AvailableWidth();
+    [[nodiscard]] float AvailableHeight();
+
+    /// Dim a group of controls and block interaction without changing their layout or ID scope.
+    /// An enclosing disabled group stays disabled even if a nested group passes false.
+    void Disabled(const Content& content, bool disabled = true);
+
     /// All distances are logical pixels. A negative gap inherits the style or theme spacing.
     struct LayoutOptions {
         float gap = -1;
@@ -67,6 +75,10 @@ namespace ImGida {
         /// Minimum space for each growing slot before stacking all slots vertically.
         float minWidth = 48;
         Style style{};
+
+        /// Center each slot against the tallest one, using the previous frame's measurements.
+        /// Stacked slots keep their natural height and spacing.
+        bool centerVertically = false;
     };
 
     /// Divide a row between fixed and flexible slots. A slot can contain multiple controls.
@@ -85,6 +97,13 @@ namespace ImGida {
         float gap = -1;
         bool horizontalScroll = false;
         Style style{};
+        /// Reset both scroll axes before drawing the contents this frame.
+        bool resetScroll = false;
+
+        /// Center within the remaining region. Oversized content scrolls inside the surface.
+        bool centered = false;
+        /// Minimum clearance on each side of a centered surface, in logical pixels.
+        float margin = 0;
     };
 
     /// Transparent region with optional insets. All four containers have their own clipping and ID scope.
@@ -98,5 +117,9 @@ namespace ImGida {
 
     /// Scrollable viewport. Specify height when siblings should follow it in the same column.
     void ScrollArea(std::string_view id, const Content& content, const ContainerOptions& options = {});
+
+    /// Scroll the current viewport vertically to the last submitted item on the next frame.
+    /// Alignment runs from zero (top) through 0.5 (center) to one (bottom).
+    void ScrollToItem(float alignment = 0.5f);
 
 } // namespace ImGida

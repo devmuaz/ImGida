@@ -1,16 +1,122 @@
 #include "Interactions.hpp"
 #include "support/Check.hpp"
+#include "support/Helpers.hpp"
 #include "support/Host.hpp"
 
 #include <ImGida/Button.hpp>
 #include <ImGida/Field.hpp>
+#include <ImGida/Forms.hpp>
 #include <ImGida/Textarea.hpp>
 
 #include <cmath>
 #include <string>
 
 namespace ImGida::Tests {
+    namespace {
+        void TextOutputInteractions(const Theme& theme, float scale) {
+            Host host;
+            host.io.ConfigMacOSXBehaviors = false;
+            host.io.DisplaySize = {430 * scale, 320 * scale};
+            ImGui::GetStyle().FontSizeBase = 14;
+            ImGui::GetStyle().FontScaleDpi = scale;
+            static std::string clipboard;
+            clipboard.clear();
+            ImGui::GetPlatformIO().Platform_SetClipboardTextFn = [](ImGuiContext*, const char* text) {
+                clipboard = text;
+            };
+            std::string query, text = "A";
+            TextOutputOptions options{.style = {.foreground = Color{1, 0, 1, 1}}};
+            bool focused = false, border = false;
+            const Content body = [&] {
+                ThemeScope scope(theme, scale);
+                (void)SearchField("query", query);
+                const auto available = ImGui::GetContentRegionAvail();
+                border = FocusBorder([&] { TextOutput("output", text, options); }, theme.inputFocusBorder);
+                focused = ImGui::IsItemActive();
+                const auto size = ImGui::GetItemRectSize();
+                Check(
+                    std::abs(size.y - available.y) < 1 && std::abs(size.x - available.x) < 1,
+                    "output fills the remaining area"
+                );
+            };
+            const auto visibleText = [] {
+                int vertices = 0;
+                for (const auto* list : ImGui::GetDrawData()->CmdLists)
+                    for (const auto& v : list->VtxBuffer)
+                        if (v.col == IM_COL32(255, 0, 255, 255))
+                            ++vertices;
+                return vertices;
+            };
+            const auto settle = [&] {
+                host.Frame(body);
+                options.scroll = TextScroll::Preserve;
+                options.reveal.reset();
+                options.select = false;
+                host.Frame(body);
+                host.Frame(body);
+            };
+            const auto selectedText = [&] {
+                clipboard.clear();
+                host.io.AddKeyEvent(ImGuiMod_Ctrl, true);
+                host.Key(ImGuiKey_C, body);
+                host.io.AddKeyEvent(ImGuiMod_Ctrl, false);
+                host.Frame(body);
+                return clipboard;
+            };
+            settle();
+            const int first = visibleText();
+            Check(first > 0, "output inherits the text style");
+            text += std::string(36, '\n') + "café";
+            options.scroll = TextScroll::Bottom;
+            settle();
+            Check(visibleText() > first, "follow reaches newly appended text");
+            options.scroll = TextScroll::Top;
+            settle();
+            Check(visibleText() == first, "top returns to first line");
+            host.Click({60 * scale, 22 * scale}, body);
+            const TextRange match{text.find("café"), text.size()};
+            options.reveal = match;
+            settle();
+            host.io.AddInputCharactersUTF8("c");
+            host.Frame(body);
+            Check(query == "c" && visibleText() > first, "revealing a match preserves search focus");
+            options.reveal = match;
+            options.select = true;
+            settle();
+            host.io.AddInputCharactersUTF8("ignored");
+            host.Frame(body);
+            Check(
+                selectedText() == "café" && text.ends_with("café"),
+                "selected output is copyable and read-only"
+            );
+            Check(focused && border, "a framed output highlights its border on selection");
+            options.style.borderWidth = 0;
+            settle();
+            Check(
+                focused && !border && selectedText() == "café",
+                "a borderless output remains selectable without drawing a focus ring"
+            );
+            host.Click({60 * scale, 90 * scale}, body);
+            Check(focused && !border, "pointer focus also respects borderless output");
+
+            // Replacing and appending to the buffer while focused must use the current byte ranges.
+            text = "    x";
+            options.reveal = TextRange{0, text.size()};
+            options.select = true;
+            settle();
+            Check(selectedText() == "    x", "shorter filtered output retains indentation");
+            std::string appended(65536, 'a');
+            appended += "\n\tnew result";
+            text += appended;
+            options.reveal = TextRange{text.find('\t'), text.size()};
+            options.select = true;
+            settle();
+            Check(selectedText() == "\tnew result", "can navigate beyond the previous buffer capacity");
+        }
+    } // namespace
+
     void TextareaStates(const Theme& theme, float scale) {
+        TextOutputInteractions(theme, scale);
         Host host;
         ImGui::GetStyle().FontSizeBase = 14;
         ImGui::GetStyle().FontScaleDpi = scale;

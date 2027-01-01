@@ -63,8 +63,14 @@ namespace ImGida {
                     w + (other.w - w) * t};
         }
 
-        static constexpr Color RGB(unsigned rgb, float alpha = 1) {
+        /// Convert 0xRRGGBB and an optional straight alpha. Safe with the Windows SDK's RGB macro.
+        static constexpr Color FromRGB(unsigned rgb, float alpha = 1) {
             return {((rgb >> 16) & 255) / 255.f, ((rgb >> 8) & 255) / 255.f, (rgb & 255) / 255.f, alpha};
+        }
+
+        // Parentheses preserve the original spelling without expanding a function-like RGB macro.
+        static constexpr Color(RGB)(unsigned rgb, float alpha = 1) {
+            return FromRGB(rgb, alpha);
         }
 
         /// Accept #RGB, #RGBA, #RRGGBB and #RRGGBBAA, with or without the hash.
@@ -93,8 +99,8 @@ namespace ImGida {
             value = n <= 4 ? (value << 8) | (digit * 17) : (value << 4) | digit;
         }
         if (n == 3 || n == 6)
-            return RGB(value);
-        return RGB(value >> 8, (value & 255) / 255.f);
+            return FromRGB(value);
+        return FromRGB(value >> 8, (value & 255) / 255.f);
     }
 
     constexpr Color Color::Hex(std::string_view text) {

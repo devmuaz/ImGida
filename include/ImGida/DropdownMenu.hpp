@@ -30,6 +30,16 @@ namespace ImGida {
         Icon icon = nullptr
     );
 
+    /// Draw a configurable button and its anchored menu. The trigger stays highlighted while
+    /// the menu is open. Width sets the minimum menu width.
+    void DropdownMenu(
+        std::string_view id,
+        std::string_view label,
+        const Content& items,
+        const PopoverOptions& placement,
+        const ButtonOptions& trigger
+    );
+
     /// Use a custom trigger. Its last submitted item anchors the menu. The trigger can restore its own
     /// styling before the menu draws.
     ///

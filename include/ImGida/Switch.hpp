@@ -35,7 +35,7 @@ namespace ImGida {
         /// Field width in logical pixels, limited to available space. Zero fills the row.
         float width = 384;
 
-        /// Size, disabled state and validation treatment for the switch.
+        /// Size, disabled state, validation and optional label wrapping for the switch.
         ToggleOptions control{};
 
         /// Include the description in the hit area even when the card border is hidden.
@@ -44,7 +44,7 @@ namespace ImGida {
         /// Replace the visual presentation while retaining input, focus and ID handling.
         Renderer render{};
 
-        /// Override the active theme and enclosing style scopes for this instance.
+        /// Set the minimum hit-target height with style.height. Wrapped content may grow taller.
         Style style{};
     };
 

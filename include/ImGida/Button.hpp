@@ -101,7 +101,7 @@ namespace ImGida {
         /// Borrowed keycap labels displayed after the action. The host binds the shortcut.
         std::span<const std::string_view> keys{};
 
-        /// Show a ban symbol beside the label when disabled. Applies to text buttons.
+        /// Show a ban symbol when disabled. Set false to keep an icon-only action identifiable.
         bool showDisabledIcon = true;
 
         /// Replace only the contents. ImGida paints the frame, including hover and press states.
@@ -113,7 +113,15 @@ namespace ImGida {
 
         /// Override the active theme and enclosing style scopes for this instance.
         Style style{};
+
+        /// Optional secondary glyph after a nonempty label, for example a menu chevron. Hidden
+        /// before shortening the label. Use icon for the primary glyph or an icon-only button.
+        Icon trailingIcon = nullptr;
     };
+
+    /// Measure the requested button width in logical pixels before clipping to available space.
+    /// Includes any glyph and shortcut hints. Does not submit an item or run render callbacks.
+    [[nodiscard]] float ButtonWidth(std::string_view label, const ButtonOptions& options = {});
 
     /// Submit a button in the current ImGui window. The button drops shortcut hints before shortening the
     /// label. Hover a shortened label to see the full text. Keyboard focus alone leaves the hover

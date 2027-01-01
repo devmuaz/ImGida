@@ -35,6 +35,7 @@ namespace Gallery {
              "Replace the visible control while retaining input and focus handling."},
             {"style", "Style", "{}",
              "Override inherited properties for this instance, including supported interaction states."},
+            {"wrapLabel", "bool", "false", "Fill the available width and grow vertically for long labels."},
         };
     } // namespace
 

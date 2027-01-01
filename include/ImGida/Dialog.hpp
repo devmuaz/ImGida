@@ -20,8 +20,7 @@ namespace ImGida {
         /// Requested panel width in logical pixels, limited by the viewport.
         float width = 384;
 
-        /// Show the close button in the upper-right corner. Escape and backdrop dismissal remain available
-        /// when hidden.
+        /// Show the close button in the upper-right corner.
         bool showCloseButton = true;
 
         /// A positive height in logical pixels gives the body a scroll region limited by the available space.
@@ -37,6 +36,31 @@ namespace ImGida {
 
         /// Override the active theme and enclosing style scopes for this instance.
         Style style{};
+
+        /// Total height in logical pixels, limited to the viewport. A positive value takes priority
+        /// over scrollHeight and lets the body scroll between the header and footer.
+        float height = 0;
+
+        /// Drag the header within the viewport work area. Reopening centers the dialog.
+        bool movable = false;
+
+        /// Allow a click on the backdrop to dismiss the dialog.
+        bool dismissOnBackdrop = true;
+
+        /// Horizontal and vertical body insets in logical pixels. Zero allows edge-to-edge content.
+        Padding bodyPadding{16, 16};
+
+        /// Separate the header from the body with a horizontal rule.
+        bool showHeaderSeparator = false;
+
+        /// Allow Escape to dismiss this dialog independently of its close button and backdrop.
+        bool dismissOnEscape = true;
+
+        /// Show a vertical scrollbar when the body overflows its available height.
+        bool showBodyScrollbar = false;
+
+        /// Return the scrolling body to the top this frame, for example to reveal validation feedback.
+        bool resetScroll = false;
     };
 
     /// Submit this modal every frame. Opening requests focus for the first focusable control in the body.
@@ -57,15 +81,15 @@ namespace ImGida {
         float width = 384.0f
     );
 
-    /// Submit a modal with optional scrolling and a pinned footer every frame. Escape or a backdrop click
-    /// dismisses it even when the corner button is hidden.
+    /// Submit a modal with optional scrolling and a pinned footer every frame. Escape dismisses
+    /// the topmost dialog even when the corner button is hidden.
     ///
     /// @param id Stable ID for the dialog, unique in the current ImGui ID scope.
     /// @param title Wrapping heading at the top of the dialog.
     /// @param description Muted text below the heading. Leave empty to omit it.
     /// @param[in,out] open Set true to present the dialog. Dismissal sets it to false.
     /// @param body Submit controls while open. The callback may set open to false to dismiss the dialog.
-    /// @param options Panel width, corner button, scroll region and footer settings.
+    /// @param options Geometry, header, dismissal, scroll region and footer settings.
     void Dialog(
         std::string_view id,
         std::string_view title,

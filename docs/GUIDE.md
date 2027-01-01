@@ -20,7 +20,7 @@ Start with the [five levels of customization](CUSTOMIZATION.md) or try the [Them
 
 ## Use Window
 
-Use `Window` and `ChildWindow` to scope contents to a named window. The host starts the frame. ImGida pairs window begin and end calls and skips the contents when collapsed. [Window example](LAYOUT.md#compose-a-window)
+Use `Workspace` to fill the viewport work area, or `Window` and `ChildWindow` to scope contents to a named window. The host starts the frame. ImGida pairs window begin and end calls and skips the contents when collapsed. [Window example](LAYOUT.md#compose-a-window)
 
 ## Use Layout
 
@@ -36,21 +36,23 @@ Group selectable `NavigationItem` calls inside a scrollable `Sidebar` using `Nav
 
 ## Use Splitter
 
-Pass the preferred first pane extent by reference and supply one callback per pane. Drag the divider or focus it and press the arrow keys. [Resizable panes](PATTERNS.md#a-resizable-sidebar)
+Pass the preferred pane extent by reference and supply one callback per pane. Set `anchorSecond` for a fixed right or bottom pane. Choose `SplitterView::First` or `SplitterView::Second` to give one pane the full region while retaining its control IDs. Drag the divider or focus it and press the arrow keys. [Resizable panes](PATTERNS.md#a-resizable-sidebar)
 
 ## Use Forms
 
-Give `FormRow` a label, a control callback and an optional description. It stacks the control below the label at narrow widths. `SearchField` and `NumberInput` own the editor interactions. [Responsive controls](PATTERNS.md#responsive-controls-and-optional-details)
+Give `FormRow` a label, a control callback and an optional description. It stacks the control below the label at narrow widths. For a variable-width control, supply `measureControl` to return the preferred width in logical pixels under the row's font. It takes precedence over `controlWidth` and the control is drawn once. `SearchField` and `NumberInput` own the editor interactions. [Responsive controls](PATTERNS.md#responsive-controls-and-optional-details)
 
 ## Use Disclosure
 
-Use `Collapsible` for an independently toggled section or `Accordion` for grouped sections. Keep expansion state in the application. [Optional details](PATTERNS.md#responsive-controls-and-optional-details)
+Use `Collapsible` for an independently toggled section or `Accordion` for grouped sections. Pass an open flag to control expansion or omit it to store the state by ID. Use `.defaultOpen = true` to start expanded. [Optional details](PATTERNS.md#responsive-controls-and-optional-details)
 
 ## Use Feedback
 
 Use `Skeleton` to reserve space during loading. Use `Toast` to show a temporary confirmation. [Feedback example](PATTERNS.md#loading-and-confirmation)
 
 ## Use Button
+
+Use `ButtonWidth(label, options)` to measure the preferred width in logical pixels before allocating a slot. It includes the icon, padding and keycaps, and honors an explicit width.
 
 ```cpp
 #include <ImGida/Button.hpp>
@@ -136,11 +138,13 @@ if (ImGida::Button("export", "Export", {.icon = Lucide::ImGui::Download})) {
 }
 ```
 
-Use `IconPosition::Trailing` to put the icon after the label. An empty label gives an icon-only button. Badge, Toggle, menu items, and collection options accept the same `ImGida::Icon` callback. Use `ImGida::DrawIcon(Lucide::ImGui::Download, 16)` to place a non-interactive icon in a content slot. Its size is in logical pixels and its default color is the current theme's text color.
+Use `IconPosition::Trailing` to put the icon after the label. An empty label gives an icon-only button. Set `.showDisabledIcon = false` to keep its glyph visible when disabled. Badge, Toggle, menu items, and collection options accept the same `ImGida::Icon` callback. Use `ImGida::DrawIcon(Lucide::ImGui::Download, 16)` to place a non-interactive icon in a content slot. Its size is in logical pixels and its default color is the current theme's text color.
 
 A custom icon receives the target draw list, center in screen coordinates, **already-scaled** diameter, and foreground including alpha. Draw inside that square. The component handles layout, input, and state colors. Existing code using `ButtonIcon` remains source-compatible. [Icon API](../include/ImGida/Icon.hpp)
 
 ## Use Checkbox and Switch
+
+Set `.wrapLabel = true` to fill the row, wrap a long label and make every line clickable.
 
 ```cpp
 #include <ImGida/Checkbox.hpp>
@@ -291,7 +295,7 @@ Initialize `selected` to zero for All or to `-1` for no selection. Activating th
 
 ## Use Input
 
-[`Input`](../include/ImGida/Input.hpp) edits a caller-owned UTF-8 string and returns true on the frame the text changes. Click or Tab to focus. Dear ImGui handles selection, scrolling, undo and clipboard operations.
+[`Input`](../include/ImGida/Input.hpp) edits a caller-owned UTF-8 string and returns true on the frame the text changes. Click or Tab to focus. Dear ImGui handles selection, scrolling, undo and clipboard operations. Pass `.onSubmit` to `Input` or `SearchField` to handle Enter independently of text edits. Use `.invalid` to mark a query that cannot be evaluated.
 
 ```cpp
 #include <ImGida/Input.hpp>
@@ -312,6 +316,8 @@ Adjust `Theme::inputFocusBorder` to change the focus color. `ThemeMetrics::field
 
 ## Use Textarea
 
+For [read-only output](../gallery/examples/textarea/TextareaOutput.cpp), call `TextOutput("output", text, options)` with a persistent UTF-8 string. Set `options.scroll = TextScroll::Bottom` only when new output arrives so the reader can scroll back. To bring a match into view without taking focus, pass `.reveal = TextRange{begin, end}` on the search frame. The byte offsets include the start and exclude the end. Add `.select = true` to focus and select the match for copying. A font supplied through `.style.font` applies just to the output.
+
 [`Textarea`](../include/ImGida/Textarea.hpp) edits multiline UTF-8 text. Enter inserts a newline and Tab moves to the next control. Long lines wrap, and the editor scrolls vertically when the text exceeds its height.
 
 ```cpp
@@ -329,6 +335,8 @@ Initialize the caller's height to 64 logical pixels and keep it across frames. D
 Use [Field](../gallery/examples/textarea/TextareaField.cpp) with `.descriptionAbove = true` to place a hint between the label and the editor. For [validation](../gallery/examples/textarea/TextareaInvalid.cpp), pass the same `.invalid` flag to both controls. The label and border change together. Focus uses the theme's border color without an outer shadow.
 
 ## Use Input Group
+
+`Input` and `InputGroup` accept a `filter` predicate on each typed or pasted Unicode code point. For example, `.filter = [](char32_t c) { return c >= '0' && c <= '9'; }` accepts decimal digits. Validate the whole value separately before submitting the form.
 
 [`InputGroup`](../include/ImGida/InputGroup.hpp) draws one border around the editor and its add-ons. The editor reports text edits. A button or menu handles its own activation inside its slot.
 
@@ -424,7 +432,7 @@ See [all 11 Field previews](COMPONENTS.md#field) for more combinations, includin
 
 ## Use Select
 
-Use `.fitContent = true` to size the trigger to its current selection and `.fitPopup = true` to size the popup independently. Explicit widths take priority. Supply `trigger` or `item` renderers to customize painting, and `footer` for extra controls. [Picker slots](USAGE.md#example-custompicker)
+Use `.fitContent = true` to size the trigger to its current selection and `.fitPopup = true` to size the popup independently. Explicit widths take priority. Set `Option::dotColor` to show a status dot beside the label in the trigger and menu. Both measurements include the dot. Supply `trigger` or `item` renderers to customize painting, and `footer` for extra controls. [Picker slots](USAGE.md#example-custompicker)
 
 [`Select`](../include/ImGida/Select.hpp) picks one item from a list. Keep a zero-based index across frames and initialize it to `-1` to display the placeholder. The function returns true only when the index changes.
 
@@ -444,6 +452,10 @@ bool ChooseFruit(int& selected) {
 - The selected row aligns with the trigger when space permits. Set `.alignSelected = false` to anchor the list below or above it. A zero trigger width fills the row. By default the popup matches the trigger width.
 - Keep IDs unique across the entire list. A change in `Option::group` starts a section. Use `.groupSeparators = true` to draw dividers. Long lists scroll with the wheel, keyboard or by hovering the edge arrows. `maxPopupHeight` defaults to 320 logical pixels.
 - Set `.disabled = true` on an individual option or on the entire control. For [validation feedback](../gallery/examples/select/SelectInvalid.cpp), set `.invalid` on the trigger and its containing field. The application decides when to clear the error.
+
+Use [`SelectField`](../gallery/examples/forms/FormsResponsive.cpp) to place a Select beside a title and description. The trigger fits its current label or placeholder, the popup fits its longest option by default, and the control moves below the text on narrow rows. For a custom layout, call `SelectTriggerWidth(choices, selected, placeholder, options)` to measure the trigger in logical pixels.
+
+Use `PickerButton("resource", value, {.placeholder = "Choose a resource"})` to open a custom selection dialog. Set the dialog's open flag when the button returns true. Supply `icon` and `trailingIcon` to identify the resource and action.
 
 See [the six Select previews](COMPONENTS.md#select) for alignment, scrolling and field states.
 
@@ -563,7 +575,7 @@ See [all nine Avatar previews](COMPONENTS.md#avatar).
 
 ## Use Empty
 
-[`Empty`](../include/ImGida/Empty.hpp) centers media, a title, a wrapping description, actions and an optional footer. Use `EmptyMedia` for an icon tile or draw an avatar directly in the media callback.
+[`Empty`](../include/ImGida/Empty.hpp) centers media, a title, a wrapping description, actions and an optional footer. Set `.fillHeight = true` to center the panel in the remaining space below a search field or toolbar. Use `EmptyMedia` for an icon tile or draw an avatar directly in the media callback.
 
 ```cpp
 #include <ImGida/Empty.hpp>
@@ -602,7 +614,8 @@ bool SecurityNotice() {
 }
 ```
 
-- Use [`ItemButton`](../gallery/examples/item/ItemLink.cpp) for a single click or keyboard target across the row. Keep its media and trailing slots decorative. Handle navigation in the host.
+- Use [`ItemButton`](../gallery/examples/item/ItemLink.cpp) for a single click or keyboard target across the row. Pass `.selected = true` for the current item. Set `.trailingWidth = BadgeWidth(status, icon)` to reserve a badge on the first frame and `.minTextWidth` to move it below the text on narrow rows. Keep its media and trailing slots decorative. Handle navigation in the host.
+- Set `.wrapTitle = true` on `Item` or `ItemButton` to keep a long heading readable as the text column narrows. The row grows to fit. A title that spans several lines omits its inline suffix.
 - Use `ItemGroup` for a stack with a shared gap. Give each row a stable ID. The layout reuses slot measurements from the previous frame so that controls run once per frame.
 - Pass a square host texture to `ItemImage` for a thumbnail or set `ItemOptions::header` for a full-width image above the text. Keep the texture alive through rendering.
 
@@ -659,7 +672,20 @@ void UploadStatus(float fraction) {
 }
 ```
 
-Omit the width to fill the available space. The [Controlled example](../gallery/examples/progress/ProgressControlled.cpp) updates the bar from a slider in the same frame. See [all three Progress examples](COMPONENTS.md#progress).
+Omit the width to fill the available space. The [Controlled example](../gallery/examples/progress/ProgressControlled.cpp) updates the bar from a slider in the same frame. See [all four Progress examples](COMPONENTS.md#progress).
+
+Use [`Steps`](../include/ImGida/Steps.hpp) when a process has named stages. Pass the zero-based current stage, or the number of stages when all are complete. The host controls navigation. Supply `.completedIcon` to replace the check mark. In narrow rows, hover over a marker to read its label.
+
+```cpp
+#include <ImGida/Steps.hpp>
+
+void SetupStatus(int current) {
+    constexpr std::string_view labels[]{"Location", "Packages", "Install"};
+    ImGida::Steps("setup", labels, current);
+}
+```
+
+Use [`Sparkline`](../gallery/examples/progress/ProgressHistory.cpp) to plot a history from oldest to newest. Omit the bounds for automatic scaling, or pass `.minimum` and `.maximum` for a consistent range. Nonfinite samples leave gaps. Set `.format` to include units in the tooltip.
 
 ## Use Table
 
@@ -779,7 +805,9 @@ bool FileMenu(bool& bookmarks) {
 }
 ```
 
-The host handles Save and binds its keyboard shortcut. Pass a boolean pointer to `MenuItem` for a checkbox or share an integer across `MenuRadioItem` calls for a single choice. Both keep the menu open. Use `Submenu` to nest actions. See the [five gallery examples](COMPONENTS.md#menubar).
+The host handles Save and binds its keyboard shortcut. Pass a boolean pointer to `MenuItem` for a checkbox or share an integer across `MenuRadioItem` calls for a single choice. Both keep the menu open by default. Use `Submenu` to nest actions. See the [five gallery examples](COMPONENTS.md#menubar).
+
+Pass [trailing actions](../gallery/examples/menubar/MenubarWithIcons.cpp) in `MenubarOptions::actions`. Each visible action has a stable ID, a label and a callback. At narrow widths, actions with icons show tooltips in place of labels. Sections collapse into one dropdown, followed by the actions if needed. Choose `MenubarOptions::actionSize` to size the buttons, dropdown triggers and overflow control together. Use `MenubarWidth(menus, options)` for the full row width and `MenubarHeight(options.actionSize)` for the height in logical pixels. Use `MainMenubar` for a full-width application bar. Its optional `MenubarBrand` accepts a label and texture. An action can open a menu, display a separator or show a selection state. Submit the bar before `Workspace` to reserve its height.
 
 ## Use Tabs
 
@@ -809,6 +837,10 @@ Use `Orientation::Vertical` for a column or `TabVariant::Line` for a simple sele
 ## Use Alert Dialog
 
 Use [`AlertDialog`](../include/ImGida/AlertDialog.hpp) when an action needs an explicit decision. Keep submitting the dialog each frame. Only `DialogResult::Confirm` authorizes the host to proceed.
+
+For asynchronous work, set `.closeOnConfirm = false`. Start the task on confirmation, set `.busy` while it runs and optionally supply a `.busyLabel`. Busy dialogs ignore Escape, links and further actions. Clear the host's open flag on completion or release the busy state to let the user retry.
+
+Use `.feedback` to render a progress caption or an inline `Alert` above the actions. Set `.link` to a phrase in the description and `.onLink` to its action. The first match stays clickable when it wraps across lines and takes one keyboard stop.
 
 ```cpp
 #include <ImGida/AlertDialog.hpp>
@@ -870,6 +902,12 @@ void ShowNotes(std::string_view notes) {
 
 The default body sizes to its content. A positive `scrollHeight` sets the height of a scrolling body in logical pixels. It shrinks to fit the viewport while the header and `footer` stay visible. Use `footerAlign = DialogFooterAlign::Start` for left-aligned actions. Set `showCloseButton = false` to hide the corner button. See the [five gallery examples](COMPONENTS.md#dialog).
 
+To fit an entire preferences panel, set `height` instead of `scrollHeight`. The dialog limits its size and header drag to the viewport work area. Set `movable = true` to enable dragging. Reopening centers the dialog. Use `bodyPadding = {0, 0}` and `showHeaderSeparator = true` to place a splitter directly below the header.
+
+Set `showBodyScrollbar = true` to show a scrollbar when a form overflows. Pass `resetScroll = true` for one frame to reveal a message above the form.
+
+Set `dismissOnBackdrop = false` to keep a dialog open after an outside click. A nested Select can still dismiss its list. Escape dismisses the topmost popup first. During an operation that must finish before dismissal, set `dismissOnEscape` and `showCloseButton` to false as well. Use `Disabled(controls, busy)` around the form to keep its layout while blocking interaction.
+
 ## Use Dropdown Menu
 
 [`DropdownMenu`](../include/ImGida/DropdownMenu.hpp) opens an anchored menu from a button. Pass a minimum width in logical pixels to customize the panel. The default is 160.
@@ -891,7 +929,9 @@ bool FileMenu() {
 }
 ```
 
-An action closes the menu. Checkboxes and radio choices stay open. Use `Submenu` to nest actions and `MenuItemOptions::icon` for leading icons on actions, checkboxes and radio choices. Shortcut labels are hints. The host handles the actual key bindings. See the [12 examples](COMPONENTS.md#dropdown-menu) for custom triggers, nested menus and local selection state.
+An action closes the menu. Checkboxes and radio choices stay open by default. Use `Submenu` to nest actions and `MenuItemOptions::icon` for leading icons on actions, checkboxes and radio choices. Shortcut labels are hints. The host handles the actual key bindings. See the [12 examples](COMPONENTS.md#dropdown-menu) for custom triggers, nested menus and local selection state.
+
+`MenuRadioItem` returns true only when the value changes. Use `MenuItemOptions::onActivate` to handle every activation, including choosing the same value again. Set `closeOnActivate` to dismiss the menu in either case. Use `description` for muted detail after the label and `dotColor` for a status dot beside the checkmark. Set `MenubarDropdown::width` to zero for a panel that fits its widest row. A custom `trailing` renderer takes precedence over the dot and receives a clipped slot. Set `trailingWidth` to change its width.
 
 ## Use Hover Card
 

@@ -36,8 +36,15 @@ namespace ImGida::Tests {
             }
             Check(std::abs((top + bottom) / 2 - glyph.y) < 1, "badge cap height aligns with icon");
 
+            const ImVec2 cursor = ImGui::GetCursorScreenPos();
+            glyphSize = 0;
+            const float measured = BadgeWidth("Save", probe);
+            Check(
+                glyphSize == 0 && ImGui::GetCursorScreenPos().y == cursor.y, "badge measurement is passive"
+            );
             Badge("Save", ButtonVariant::Outline, probe);
             const auto size = ImGui::GetItemRectSize();
+            Check(std::abs(measured * scale - size.x) <= .01f, "badge width includes the glyph insets");
             Check(size.y == 20 * scale && glyphSize == 12 * scale, "badge and icon scale once");
             Check(
                 glyph.x - glyphSize / 2 - ImGui::GetItemRectMin().x == 7 * scale,
@@ -52,6 +59,10 @@ namespace ImGida::Tests {
             );
 
             Badge("Save");
+            Check(
+                std::abs(BadgeWidth("Save") * scale - ImGui::GetItemRectSize().x) <= .01f,
+                "plain badge agrees with measurement"
+            );
             Check(
                 size.x - ImGui::GetItemRectSize().x == 14 * scale,
                 "adding a 12px icon and 4px gap reduces padding by 2px"
@@ -86,6 +97,26 @@ namespace ImGida::Tests {
         Check(actions == 2, "badge activates once on Space");
         host.Key(ImGuiKey_Enter, body);
         Check(actions == 3, "badge activates once on Enter");
+
+        host.Frame([&] {
+            ThemeScope scope(DarkTheme(), scale);
+            const auto dot = Color::Hex("#71BA2C");
+            const auto& vertices = ImGui::GetWindowDrawList()->VtxBuffer;
+            const auto first = vertices.Size;
+            const float width = StatusBadgeWidth("Running");
+            Check(vertices.Size == first, "measuring a status badge is passive");
+            StatusBadge("Running", dot, false);
+            Check(
+                std::abs(ImGui::GetItemRectSize().x - width * scale) < .01f,
+                "measured status width includes dot and gap"
+            );
+            bool colored = false, muted = false;
+            for (int i = first; i < vertices.Size; ++i) {
+                colored |= vertices[i].col == ImGui::GetColorU32(dot);
+                muted |= vertices[i].col == ImGui::GetColorU32(CurrentTheme().mutedText);
+            }
+            Check(colored && muted, "status dot and label support different colors");
+        });
     }
 
     void BadgeLink(float scale) {

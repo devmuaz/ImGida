@@ -4,13 +4,96 @@
 
 namespace ImGida::Detail {
     namespace {
-        int ResizeText(ImGuiInputTextCallbackData* event) {
-            auto& value = *static_cast<std::string*>(event->UserData);
-            value.resize(static_cast<std::size_t>(event->BufTextLen));
-            // Resizing can move the string's buffer. ImGui writes the edit through this pointer.
-            event->Buf = value.data();
-            return 0;
+        int ByteBoundary(const std::string& text, std::size_t offset) {
+            offset = std::min(offset, text.size());
+            while (offset && offset < text.size() &&
+                   (static_cast<unsigned char>(text[offset]) & 0xc0) == 0x80)
+                --offset;
+            return static_cast<int>(offset);
         }
+
+        struct OutputSelection {
+            int begin, end;
+
+            static int Apply(ImGuiInputTextCallbackData* event) {
+                const auto& range = *static_cast<OutputSelection*>(event->UserData);
+                event->SelectionStart = range.begin;
+                event->SelectionEnd = event->CursorPos = range.end;
+                return 0;
+            }
+        };
+
+        void OutputEditor(std::string& text, ImVec2 size, const TextOutputOptions& options) {
+            auto& state = *ImGui::GetStateStorage();
+            const auto scrollKey = ImGui::GetID("##scroll");
+            const auto beginKey = ImGui::GetID("##selection-start");
+            const auto endKey = ImGui::GetID("##selection-end");
+            const auto pendingKey = ImGui::GetID("##pending");
+            if (options.reveal || options.scroll != TextScroll::Preserve) {
+                // The native child clamps scroll to its last measured content. Reapply once after
+                // it has measured the new buffer. Keyboard focus also takes effect on that frame.
+                const auto& style = ImGui::GetStyle();
+                const float line = ImGui::GetTextLineHeight();
+                float y = 0;
+                int begin = -1, end = -1;
+                if (options.reveal) {
+                    begin = ByteBoundary(text, options.reveal->begin);
+                    end = std::max(begin, ByteBoundary(text, options.reveal->end));
+                    const float width = std::max(1.f, size.x - style.FramePadding.x - style.ScrollbarSize);
+                    // A trailing newline in the prefix ends the previous row. CalcTextSize does
+                    // not include the empty line following it.
+                    float top = ImGui::CalcTextSize(text.data(), text.data() + begin, false, width).y;
+                    if (!begin || text[begin - 1] != '\n')
+                        top -= line;
+                    const float freeHeight = std::max(0.f, size.y - 2 * style.FramePadding.y - line);
+                    y = std::max(0.f, top - freeHeight * .3f);
+                } else if (options.scroll == TextScroll::Bottom) {
+                    // A byte per line is an upper bound, avoiding an extra text layout on every append.
+                    y = static_cast<float>(text.size() + 1) * line + 2 * style.FramePadding.y;
+                }
+                state.SetFloat(scrollKey, y);
+                state.SetInt(beginKey, options.select ? begin : -1);
+                state.SetInt(endKey, end);
+                state.SetInt(pendingKey, 2);
+            }
+            ImGuiInputTextFlags flags =
+                ImGuiInputTextFlags_ReadOnly | ImGuiInputTextFlags_WordWrap | ImGuiInputTextFlags_NoUndoRedo;
+            OutputSelection selection{};
+            const int pending = state.GetInt(pendingKey);
+            // A clipped input skips its child window. In that case a pending SetNextWindowScroll
+            // would target an unrelated control, so wait until the output is visible.
+            if (pending && ImGui::IsRectVisible(size)) {
+                ImGui::SetNextWindowScroll({0, state.GetFloat(scrollKey)});
+                if (state.GetInt(beginKey) >= 0) {
+                    if (pending == 2)
+                        ImGui::SetKeyboardFocusHere();
+                    selection = {ByteBoundary(text, state.GetInt(beginKey)),
+                                 ByteBoundary(text, state.GetInt(endKey))};
+                    flags |= ImGuiInputTextFlags_CallbackAlways;
+                }
+                state.SetInt(pendingKey, pending - 1);
+            }
+            ImGui::InputTextMultiline(
+                "##editor", text.data(), text.size() + 1, size, flags, OutputSelection::Apply, &selection
+            );
+        }
+
+        struct EditorCallbacks {
+            std::string& value;
+            const InputOptions& options;
+
+            static int Apply(ImGuiInputTextCallbackData* event) {
+                const auto& editor = *static_cast<EditorCallbacks*>(event->UserData);
+                if (event->EventFlag == ImGuiInputTextFlags_CallbackCharFilter)
+                    return editor.options.filter(event->EventChar) ? 0 : 1;
+                if (event->EventFlag == ImGuiInputTextFlags_CallbackResize) {
+                    editor.value.resize(static_cast<std::size_t>(event->BufTextLen));
+                    // Resizing can move the buffer. ImGui writes the edit through this pointer.
+                    event->Buf = editor.value.data();
+                }
+                return 0;
+            }
+        };
 
         constexpr float gripWidth = 12;
 
@@ -106,7 +189,8 @@ namespace ImGida::Detail {
         bool grouped,
         const TextareaResize* resize,
         bool selectAll,
-        float paddingX
+        float paddingX,
+        const TextOutputOptions* output
     ) {
         Skin skin(id);
         skin.Surface();
@@ -160,7 +244,10 @@ namespace ImGida::Detail {
             skin.Color(ImGuiCol_Text, *paint.foreground);
         if (!grouped && paint.border)
             skin.Color(ImGuiCol_Border, *paint.border);
+        EditorCallbacks callbacks{value, opt};
         ImGuiInputTextFlags inputFlags = ImGuiInputTextFlags_CallbackResize;
+        if (opt.filter)
+            inputFlags |= ImGuiInputTextFlags_CallbackCharFilter;
         if (selectAll)
             inputFlags |= ImGuiInputTextFlags_AutoSelectAll;
         if (opt.readOnly)
@@ -190,17 +277,25 @@ namespace ImGida::Detail {
                 // Keep the grip outside the editor child so it cannot start a selection.
                 height -= gripHeight * s;
             }
-            changed = ImGui::InputTextMultiline(
-                "##editor", value.data(), value.capacity() + 1, {width, height}, inputFlags, ResizeText,
-                &value
-            );
+            if (output) {
+                OutputEditor(value, {width, height}, *output);
+                changed = false;
+            } else
+                changed = ImGui::InputTextMultiline(
+                    "##editor", value.data(), value.capacity() + 1, {width, height}, inputFlags,
+                    EditorCallbacks::Apply, &callbacks
+                );
             MultilineHint(value, opt.placeholder, hint);
         } else {
             ImGui::SetNextItemWidth(width);
             changed = ImGui::InputTextWithHint(
                 "##editor", opt.placeholder ? opt.placeholder : "", value.data(), value.capacity() + 1,
-                inputFlags, ResizeText, &value
+                inputFlags, EditorCallbacks::Apply, &callbacks
             );
+            if (opt.onSubmit && !opt.disabled && (ImGui::IsItemActive() || ImGui::IsItemDeactivated()) &&
+                (ImGui::IsKeyPressed(ImGuiKey_Enter, false) ||
+                 ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false)))
+                opt.onSubmit();
         }
         if (!grouped) {
             const bool focused = ImGui::IsItemActive() || KeyboardFocusVisible();
@@ -208,7 +303,8 @@ namespace ImGida::Detail {
                 ImGui::GetStateStorage()->SetInt(focusKey, ImGui::GetFrameCount());
             if (resize)
                 EndResizableFrame(end, width, s, *resize, hint);
-            EditorFocus(skin.style, opt.invalid, focused, corners);
+            if (!output || t.metrics.borderWidth > 0)
+                EditorFocus(skin.style, opt.invalid, focused, corners);
         }
         ImGui::EndDisabled();
         return changed;

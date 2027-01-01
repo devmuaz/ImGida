@@ -25,6 +25,8 @@ namespace Gallery {
             {"border", "bool", "false", "Outline the child region."},
             {"horizontalScroll", "bool", "false", "Allow a horizontal child scrollbar."},
             {"style", "Style", "{}", "Override surface, padding, gaps, corners and borders."},
+            {"nativeTitleBar", "bool", "false",
+             "Use the host caption when dock tabs already display the title."},
         };
     } // namespace
 

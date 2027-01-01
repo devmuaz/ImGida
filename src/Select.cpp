@@ -1,15 +1,27 @@
 #include <ImGida/Select.hpp>
+#include <ImGida/Forms.hpp>
 #include <ImGida/Theme.hpp>
 #include <ImGida/Menu.hpp>
 #include "detail/MenuSurface.hpp"
 #include "detail/ChoiceList.hpp"
 #include "detail/Typeahead.hpp"
 #include <algorithm>
+#include <cmath>
 
 namespace ImGida {
     namespace {
         bool Valid(Options choices, int index) {
             return index >= 0 && static_cast<std::size_t>(index) < choices.size();
+        }
+
+        float TriggerWidth(Options choices, int selected, const char* hint, const ComponentScope& scope) {
+            const auto* value = Valid(choices, selected) ? &choices[selected] : nullptr;
+            const auto* label = value ? value->label : hint;
+            const float prefix = value && value->dotColor ? Detail::ChoiceDotWidth(scope.GetTheme()) : 0;
+            const float scale = scope.Scale();
+            return (Detail::Label(label ? label : "").Width() +
+                    (Detail::PickerInsets(scope.GetTheme()) + prefix) * scale) /
+                   scale;
         }
 
         // Keep the native popup's wheel and keyboard scrolling. Reserve a hover target
@@ -91,8 +103,9 @@ namespace ImGida {
                 y = flip ? pos.y - height - 4 * s : pos.y + trigger.y + 4 * s;
             }
             y = std::clamp(y, top, std::max(top, bottom - height));
+            // ImGui snaps window sizes down to whole pixels. Preserve the last glyph at fractional DPI.
             const float popupWidth =
-                std::min(desiredWidth > 0 ? desiredWidth * s : trigger.x, vp->WorkSize.x);
+                std::min(desiredWidth > 0 ? std::ceil(desiredWidth * s) : trigger.x, vp->WorkSize.x);
             const float x = std::clamp(pos.x, vp->WorkPos.x, vp->WorkPos.x + (vp->WorkSize.x - popupWidth));
             ImGui::SetNextWindowPos({x, y}, ImGuiCond_Appearing);
             ImGui::SetNextWindowSize({popupWidth, height});
@@ -146,9 +159,9 @@ namespace ImGida {
                                             : 0;
                     const float shortcut =
                         opt.shortcut && *opt.shortcut ? Detail::ShortcutWidth(opt.shortcut) / s + 12 : 0;
-                    popupWidth = std::max(
-                        popupWidth, (label + extra) / s + 20 + (opt.icon ? 22 : 0) + std::max(22.f, shortcut)
-                    );
+                    const float prefix = opt.dotColor ? Detail::ChoiceDotWidth(t) : (opt.icon ? 22 : 0);
+                    popupWidth =
+                        std::max(popupWidth, (label + extra) / s + 20 + prefix + std::max(22.f, shortcut));
                     if (heading)
                         popupWidth = std::max(popupWidth, Detail::Label(opt.group).Width() / s + 24);
                 }
@@ -195,8 +208,7 @@ namespace ImGida {
                         pick = i;
                         ImGui::CloseCurrentPopup();
                     }
-                    const char* name = opt.description && *opt.description ? opt.description : opt.label;
-                    Detail::Typeahead::Item(name, !opt.disabled);
+                    Detail::Typeahead::Item(opt.label, !opt.disabled, opt.description ? opt.description : "");
                     if (checked && !opt.disabled)
                         ImGui::SetItemDefaultFocus();
                     RevealSelectRow(i);
@@ -213,6 +225,22 @@ namespace ImGida {
         }
     } // namespace
 
+    bool PickerButton(std::string_view id, std::string_view value, const PickerButtonOptions& options) {
+        ComponentScope scope(Component::Select, options.style);
+        Detail::Skin skin(id);
+        skin.Surface();
+        return Detail::PickerTrigger(
+            skin, value.empty() ? options.placeholder : value, value.empty(), options.width, options.disabled,
+            options.invalid, false, {}, Component::Select, options.icon, options.trailingIcon
+        );
+    }
+
+    float SelectTriggerWidth(Options choices, int selected, const char* hint, const SelectOptions& options) {
+        const ComponentScope scope(Component::Select, options.style, false);
+        const float requested = scope.GetStyle().width.value_or(0);
+        return requested > 0 ? requested : TriggerWidth(choices, selected, hint, scope);
+    }
+
     bool Select(
         std::string_view id,
         Options choices,
@@ -226,15 +254,13 @@ namespace ImGida {
         skin.Surface();
         const bool open = ImGui::IsPopupOpen("list");
         const bool hasValue = Valid(choices, selected);
-        if (options.fitContent && width <= 0) {
-            const auto& metrics = skin.style.theme.metrics;
-            const auto* label = hasValue ? choices[selected].label : hint;
-            width = Detail::Label(label ? label : "").Width() / skin.style.scale +
-                    2 * metrics.standard.paddingX + metrics.iconSize + 2;
-        }
+        const auto* label = hasValue ? choices[selected].label : hint;
+        if (options.fitContent && width <= 0)
+            width = TriggerWidth(choices, selected, hint, componentScope);
         const bool pressed = Detail::PickerTrigger(
-            skin, hasValue ? choices[selected].label : hint, !hasValue, width, options.disabled,
-            options.invalid, false, options.trigger
+            skin, label ? label : "", !hasValue, width, options.disabled, options.invalid, false,
+            options.trigger, Component::Select, nullptr, nullptr,
+            hasValue ? choices[selected].dotColor : std::nullopt
         );
         if (!open && !pressed)
             return false;
@@ -243,5 +269,31 @@ namespace ImGida {
         const bool disabled = (ImGui::GetItemFlags() & ImGuiItemFlags_Disabled) != 0;
         ComponentScope popup(Component::Menu, options.popupStyle, false);
         return SelectPopup(skin, choices, selected, hint, options, !open, disabled);
+    }
+
+    bool SelectField(
+        std::string_view id,
+        std::string_view title,
+        Options choices,
+        int& selected,
+        const SelectFieldOptions& options
+    ) {
+        float width = 0;
+        bool changed = false;
+        FormRow(
+            id, title,
+            [&] {
+                changed = Select("value", choices, selected, options.placeholder, width, options.control);
+            },
+            {.description = options.description,
+             .minLabelWidth = options.minLabelWidth,
+             .disabled = options.control.disabled,
+             .style = options.style,
+             .measureControl = [&] {
+                 width = SelectTriggerWidth(choices, selected, options.placeholder, options.control);
+                 return width;
+             }}
+        );
+        return changed;
     }
 } // namespace ImGida

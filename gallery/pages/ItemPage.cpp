@@ -30,11 +30,16 @@ namespace Gallery {
             {"size", "ItemSize", "Default", "Default, Small, ExtraSmall or Menu."},
             {"width", "float", "0", "Logical pixels. Zero fills the available space."},
             {"header", "ImTextureRef", "{}", "Optional square texture above the row."},
-            {"titleSuffix", "std::string_view", "{}", "Muted text on the title line."},
+            {"titleSuffix", "std::string_view", "{}", "Muted text on a single-line title."},
+            {"wrapTitle", "bool", "false", "Wrap long headings and grow the row to fit."},
             {"items", "Content", "Required", "Rows in the group."},
             {"gap", "float", "16", "Logical pixels between rows."},
             {"image", "ImTextureRef", "Required", "Borrowed texture for ItemImage."},
             {"side", "float", "40", "Thumbnail size in logical pixels."},
+            {"selected", "bool", "false", "Highlight the selected row in an ItemButton list."},
+            {"trailingWidth", "float", "0", "Reserve a known width for trailing content on the first frame."},
+            {"minTextWidth", "float", "0",
+             "Move trailing content below the text when its column gets too narrow."},
         };
     } // namespace
 

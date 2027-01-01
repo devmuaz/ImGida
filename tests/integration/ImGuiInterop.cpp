@@ -1,3 +1,12 @@
+// Model the three-argument Windows SDK macro on every platform.
+#define RGB(r, g, b) ((r) | ((g) << 8) | ((b) << 16))
+#include <ImGida/Types.hpp>
+static_assert(RGB(1, 2, 3) == 0x030201);
+static_assert(ImGida::Color::FromRGB(0xFF0000, .5f).w == .5f);
+static_assert(ImGida::Color::Hex("#00ff00").y == 1.f);
+#undef RGB
+static_assert(ImGida::Color::RGB(0xFF0000).x == 1.f);
+
 #include "Interactions.hpp"
 #include "support/Check.hpp"
 #include "support/Host.hpp"

@@ -9,9 +9,13 @@ void DialogStickyFooter() {
     Dialog(
         "sticky", "Sticky Footer",
         "This dialog has a sticky footer that stays visible while the content scrolls.", open, LongContent,
-        {.scrollHeight = 476, .footer = [&] {
-             if (Button("done", "Close", {.variant = ButtonVariant::Outline}))
-                 open = false;
-         }}
+        {.scrollHeight = 476,
+         .footer =
+             [&] {
+                 if (Button("done", "Close", {.variant = ButtonVariant::Outline}))
+                     open = false;
+             },
+         .movable = true,
+         .dismissOnBackdrop = false}
     );
 }

@@ -27,6 +27,8 @@ namespace ImGida {
 
         /// Override the active theme and enclosing style scopes for this instance.
         Style style{};
+        /// Center in the remaining height. Taller content or minHeight may expand the panel.
+        bool fillHeight = false;
     };
 
     /// Center a heading and wrapping description in an empty-state panel.

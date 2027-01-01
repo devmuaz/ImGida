@@ -58,6 +58,28 @@ namespace ImGida::Tests {
         Check(selected == 2 && changes == 8, "Up wraps from the first to the last enabled tab");
 
         orientation = Orientation::Horizontal;
+        Option counted[] = {{"a", "Overview"}, {"b", "Options"}};
+        int active = 0;
+        const Content strip = [&] {
+            ThemeScope scope(theme, scale);
+            origin = ImGui::GetCursorScreenPos();
+            (void)Tabs(
+                "counted", counted, active,
+                {.variant = TabVariant::Line, .style = {.height = 58, .padding = Padding{}, .gap = 19}}
+            );
+            extent = ImGui::GetItemRectSize();
+        };
+        host.Frame(strip);
+        const float unbadged = extent.x;
+        counted[1].badge = "13";
+        host.Frame(strip);
+        Check(
+            extent.x >= unbadged + 20 * scale && extent.y == 58 * scale,
+            "a tab count adds its own width inside the styled line tab"
+        );
+        host.Click({origin.x + extent.x - 7 * scale, origin.y + 29 * scale}, strip);
+        Check(active == 1, "clicking a tab count activates its parent tab");
+
         host.io.DisplaySize.x = 145 * scale;
         for (const auto style : {TabVariant::Default, TabVariant::Line}) {
             variant = style;

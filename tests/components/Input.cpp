@@ -4,6 +4,7 @@
 
 #include <ImGida/Field.hpp>
 #include <ImGida/Input.hpp>
+#include <ImGida/InputGroup.hpp>
 
 #include <cmath>
 #include <string>
@@ -104,5 +105,23 @@ namespace ImGida::Tests {
         host.Click({outside.x + 4, outside.y + 4}, body);
         type("ignored");
         Check(!focused && query == "next" && edits == 5, "clicking elsewhere ends input capture");
+
+        std::string digits, unicode;
+        ImVec2 number{}, word{};
+        const Content filtered = [&] {
+            (void)InputGroup("number", digits, {.filter = [](char32_t c) { return c >= '0' && c <= '9'; }});
+            number = ImGui::GetItemRectMin();
+            (void)Input("word", unicode, {.filter = [](char32_t c) { return c == U'é'; }});
+            word = ImGui::GetItemRectMin();
+        };
+        host.Frame(filtered);
+        host.Click({number.x + 20, number.y + 14}, filtered);
+        host.io.AddInputCharactersUTF8("x12345678901.2345678901234567890-é");
+        host.Frame(filtered);
+        Check(digits == "123456789012345678901234567890", "the filter survives string buffer growth");
+        host.Click({word.x + 20, word.y + 14}, filtered);
+        host.io.AddInputCharactersUTF8("café");
+        host.Frame(filtered);
+        Check(unicode == "é", "the filter receives Unicode code points");
     }
 } // namespace ImGida::Tests

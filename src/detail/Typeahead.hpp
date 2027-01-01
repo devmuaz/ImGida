@@ -62,7 +62,7 @@ namespace ImGida::Detail {
         Typeahead(const Typeahead&) = delete;
         Typeahead& operator=(const Typeahead&) = delete;
 
-        static void Item(std::string_view label, bool enabled) {
+        static void Item(std::string_view label, bool enabled, std::string_view description = {}) {
             if (!m_Current || !enabled)
                 return;
             auto& state = *m_Current;
@@ -75,7 +75,7 @@ namespace ImGida::Detail {
             }
             if (!state.m_Typed)
                 return;
-            if (state.Matches(label)) {
+            if (state.Matches(label) || (!description.empty() && state.Matches(description))) {
                 if (!state.m_First)
                     state.m_First = item;
                 if (state.m_Cycle && state.m_SawFocus && !state.m_AfterFocus)

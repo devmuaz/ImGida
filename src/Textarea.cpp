@@ -5,6 +5,16 @@
 #include <limits>
 
 namespace ImGida {
+    void TextOutput(std::string_view id, std::string& value, const TextOutputOptions& options) {
+        const ComponentScope scope(Component::Textarea, options.style);
+        const float height =
+            options.height > 0 ? options.height : ImGui::GetContentRegionAvail().y / scope.Scale();
+        Detail::Editor(
+            id, value, {.width = options.width, .readOnly = true}, std::max({1.f, height, options.minHeight}),
+            false, nullptr, false, 0, &options
+        );
+    }
+
     bool Textarea(std::string_view id, std::string& value, const InputOptions& opt, float height) {
         ComponentScope componentScope(Component::Textarea, opt.style);
         return Detail::Editor(id, value, opt, std::max(1.0f, height), false);

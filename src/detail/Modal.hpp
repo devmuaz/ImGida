@@ -12,7 +12,8 @@ namespace ImGida::Detail {
         bool& open,
         const Content& body,
         const DialogOptions& options,
-        ModalKind kind
+        ModalKind kind,
+        bool dismissOnEscape = true
     );
     void ModalFooter(
         const Content& actions,
