@@ -9,6 +9,13 @@ namespace ImGida {
         return Detail::Editor(id, value, opt, 0, false);
     }
 
+    bool Input(std::string_view id, std::span<char> buffer, const InputOptions& opt) {
+        if (std::find(buffer.begin(), buffer.end(), '\0') == buffer.end())
+            return false;
+        ComponentScope componentScope(Component::Input, opt.style);
+        return Detail::Editor(id, buffer, opt, 0, false);
+    }
+
     bool FileInput(std::string_view id, std::string_view filename, const FileInputOptions& opt) {
         ComponentScope componentScope(Component::Input, opt.style);
         Detail::Skin skin(id);

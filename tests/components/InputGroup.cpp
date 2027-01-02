@@ -185,4 +185,73 @@ namespace ImGida::Tests {
         host.Frame(body);
         Check(edits == 1 && std::strcmp(value, "42") == 0, "inline editor forwards one edit between add-ons");
     }
+
+    void CopyFieldInteractions(const Theme& theme, float scale) {
+        Host host;
+        host.io.ConfigMacOSXBehaviors = false;
+        ImGui::GetStyle().FontSizeBase = 14;
+        ImGui::GetStyle().FontScaleDpi = scale;
+        static std::string clipboard;
+        static bool feedback;
+        ImGui::GetPlatformIO().Platform_SetClipboardTextFn = [](ImGuiContext*, const char* text) {
+            clipboard = text;
+        };
+        auto compact = theme;
+        compact.controlSize = Size::Compact;
+        const std::string longText = std::string(128, 'A') + "é-tail";
+        std::string_view value = std::string_view(longText).substr(0, longText.size() - 5);
+        bool disabled = false;
+        int copies = 0;
+        ImVec2 action{}, editor{};
+        const Content body = [&] {
+            ThemeScope scope(compact, scale);
+            feedback = false;
+            copies += CopyField(
+                "path", value,
+                {.width = 180, .disabled = disabled, .copiedIcon = [](ImDrawList&, ImVec2, float, ImU32) {
+                     feedback = true;
+                 }}
+            );
+            const auto size = ImGui::GetItemRectSize();
+            Check(
+                size.x == 180 * scale && size.y == compact.ControlDimensions().height * scale,
+                "copy field follows compact input dimensions"
+            );
+            const auto start = ImGui::GetItemRectMin();
+            action = {start.x + size.x - size.y / 2, start.y + size.y / 2};
+            editor = {start.x + 30 * scale, action.y};
+        };
+        host.Frame(body);
+        host.Frame(body);
+        host.Click(action, body);
+        host.Frame(body);
+        Check(copies == 1 && clipboard == value && feedback, "button copies the full borrowed UTF-8 value");
+        value = "another path";
+        host.Frame(body);
+        Check(!feedback, "changing the displayed value clears copy feedback");
+        host.Click(editor, body);
+        host.io.AddInputCharactersUTF8("ignored");
+        host.Frame(body);
+        host.io.AddKeyEvent(ImGuiMod_Ctrl, true);
+        host.Key(ImGuiKey_A, body);
+        host.Key(ImGuiKey_C, body);
+        host.io.AddKeyEvent(ImGuiMod_Ctrl, false);
+        host.Frame(body);
+        Check(clipboard == value && copies == 1, "read-only text remains selectable for ordinary copying");
+        disabled = true;
+        clipboard = "untouched";
+        host.Click(action, body);
+        disabled = false;
+        value = {};
+        host.Click(action, body);
+        Check(clipboard == "untouched" && copies == 1, "disabled and empty fields preserve the clipboard");
+        value = "available";
+        host.Click(action, body);
+        host.io.DeltaTime = 2;
+        host.Frame(body);
+        Check(copies == 2 && !feedback, "copy feedback expires without a value change");
+        ImGui::GetPlatformIO().Platform_SetClipboardTextFn = nullptr;
+        host.Click(action, body);
+        Check(copies == 2 && !feedback, "missing clipboard handler never reports a copy");
+    }
 } // namespace ImGida::Tests

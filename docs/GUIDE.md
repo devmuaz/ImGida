@@ -22,6 +22,8 @@ Start with the [five levels of customization](CUSTOMIZATION.md) or try the [Them
 
 Use `Workspace` to fill the viewport work area, or `Window` and `ChildWindow` to scope contents to a named window. The host starts the frame. ImGida pairs window begin and end calls and skips the contents when collapsed. [Window example](LAYOUT.md#compose-a-window)
 
+Call [`IsWindowAppearing()`](../include/ImGida/Window.hpp) inside the content callback to initialize a window each time it opens. For example, pass `.focusEditor = ImGida::IsWindowAppearing()` to a dialog's `SearchField` so it takes focus once. A nested `ScrollArea` reports its own first frame. Query it inside the list to call `ScrollToItem()` once after submitting the selected row.
+
 ## Use Layout
 
 Use `Stack` or `Row` for a simple sequence. Use `Flex` for fixed and growing columns, `Grid` for equal columns, and `Wrap` for content-sized items. Group content in `Card`, `Panel`, `Container` or `ScrollArea`. [Choosing a layout](LAYOUT.md#choose-a-layout)
@@ -41,6 +43,8 @@ Pass the preferred pane extent by reference and supply one callback per pane. Se
 ## Use Forms
 
 Give `FormRow` a label, a control callback and an optional description. It stacks the control below the label at narrow widths. For a variable-width control, supply `measureControl` to return the preferred width in logical pixels under the row's font. It takes precedence over `controlWidth` and the control is drawn once. `SearchField` and `NumberInput` own the editor interactions. [Responsive controls](PATTERNS.md#responsive-controls-and-optional-details)
+
+[`PasswordField`](USAGE.md#example-formspasswordfield) edits a null-terminated character buffer in place. Pass a persistent `bool` initialized to `false` for visibility. Supply `showIcon` and `hideIcon` to use icon buttons with localized tooltips. Only text edits return true. Enter calls `onSubmit`, and undo stays disabled while the text is visible. When clearing the buffer outside the editor, reset visibility and increment `revision` so an active edit cannot restore the previous value.
 
 ## Use Disclosure
 
@@ -307,6 +311,8 @@ bool DrawUsername(std::string& username) {
 }
 ```
 
+For fixed-capacity UTF-8 text, pass a writable character array or a `std::span<char>` covering the entire buffer. Keep the storage across frames and reserve one byte for the null terminator. For example, `char code[3] = {};` holds two ASCII letters. Call `ImGida::Input("code", code, {.placeholder = "US"})` to edit it in place. A multibyte character must fit in full.
+
 The default width fills the row. Set `.width` in logical pixels for a fixed width. Use `.readOnly` to allow copying and `.disabled` to block interaction. Password mode masks the display only. The caller's string still holds plain text.
 
 - [Field](../gallery/examples/input/InputField.cpp) associates a clickable label with the editor. Its helper text wraps to fit the available width.
@@ -376,6 +382,10 @@ The [Dropdown example](../gallery/examples/input_group/InputGroupDropdown.cpp) p
 Use [`PopoverAtLastItem`](../include/ImGida/Popover.hpp) immediately after the trigger. Pass `PopoverOptions` to set width, corner radius, alignment and offsets. The info button uses `PopoverAlign::Start` with a horizontal offset of −9 and a gap of 11 logical pixels. `PopoverHeader` renders a medium-weight heading and wraps the description.
 
 Set `multilineHeight` in logical pixels for a wrapping textarea. To focus the editor from a [keyboard shortcut](../gallery/examples/input_group/InputGroupKbd.cpp), set `focusEditor` on the shortcut frame. Clicking a passive add-on also requests editor focus. Disabled groups block all interaction. A read-only editor still allows actions such as Copy.
+
+For read-only links, paths and identifiers, use [`CopyField`](../gallery/examples/input_group/InputGroupButton.cpp). Its button copies the entire value even when the editor shows only part of it. The button briefly shows a check mark after copying. Users can also select and copy a substring with the keyboard. Set `copyLabel` and `copiedLabel` to localize the tooltips.
+
+For a standalone copy action, use [`CanCopyToClipboard()`](../include/ImGida/Clipboard.hpp) to check whether the host provides a clipboard writer. `CopyToClipboard(text)` accepts a UTF-8 string view and returns true when it calls the writer. It skips empty text and ranges containing a null character.
 
 For a [custom editor](../gallery/examples/input_group/InputGroupCustom.cpp), pass an `InputGroupControl` in place of the string. Its `ImVec2` argument is already scaled. Submit the editor as the last item and return its edit result. The group uses the item's focus state for its shared border. Your callback owns the buffer and editing behavior.
 
@@ -532,6 +542,7 @@ See [all five Alert previews](COMPONENTS.md#alert).
 
 ```cpp
 #include <ImGida/Attachment.hpp>
+#include <ImGida/Clipboard.hpp>
 #include <ImGida/Dialog.hpp>
 #include <Lucide/ImGui/FileSearch.hpp>
 
@@ -539,11 +550,11 @@ void FilePreview(bool& open) {
     using namespace ImGida;
     constexpr auto filename = "research-summary.pdf";
     const auto event = Attachment("report", filename, "Open preview dialog",
-                                  {.icon = Lucide::ImGui::FileSearch, .copyable = true});
+                                  {.icon = Lucide::ImGui::FileSearch, .copyable = CanCopyToClipboard()});
     if (event == AttachmentAction::Open)
         open = true;
     if (event == AttachmentAction::Copy)
-        ImGui::SetClipboardText(filename);
+        CopyToClipboard(filename);
     Dialog("preview", filename, "Research notes and findings.", open, {}, 448);
 }
 ```

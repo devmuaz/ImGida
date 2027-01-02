@@ -19,6 +19,7 @@
 #include <ImGida/Button.hpp>
 #include <ImGida/ButtonGroup.hpp>
 #include <ImGida/Checkbox.hpp>
+#include <ImGida/Clipboard.hpp>
 #include <ImGida/Combobox.hpp>
 #include <ImGida/Command.hpp>
 #include <ImGida/Composition.hpp>

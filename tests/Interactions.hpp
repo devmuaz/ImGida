@@ -43,8 +43,10 @@ namespace ImGida::Tests {
     void Icons();
     void InputStates(const Theme& theme, float scale);
     void InputFocus();
+    void BoundedInput();
     void InputGroupStates(const Theme& theme, float scale);
     void InputGroupCustomSlots(const Theme& theme, float scale);
+    void CopyFieldInteractions(const Theme& theme, float scale);
     void OTPEditing(float scale);
     void ItemInteractions(float scale);
     void ItemMenu();

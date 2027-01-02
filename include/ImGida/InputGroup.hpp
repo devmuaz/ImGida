@@ -93,4 +93,42 @@ namespace ImGida {
         const InputGroupSlots& slots = {}
     );
 
+    /// Layout and feedback for a selectable value with an inline copy action.
+    struct CopyFieldOptions {
+        /// Total width in logical pixels. Zero fills the available row.
+        float width = 0;
+
+        /// Disable selection and the copy button.
+        bool disabled = false;
+
+        /// Override the built-in copy icon.
+        Icon copyIcon = nullptr;
+
+        /// Override the check mark shown briefly after copying.
+        Icon copiedIcon = nullptr;
+
+        /// Tooltip for the copy button.
+        std::string_view copyLabel = "Copy";
+
+        /// Tooltip shown during copy feedback.
+        std::string_view copiedLabel = "Copied";
+
+        /// Override the input group's theme and enclosing style scopes for this instance.
+        Style style{};
+    };
+
+    /// Display read-only text in a single-line input group. Users can select part of the text or
+    /// activate the trailing button to copy the full value, including text outside the visible area.
+    /// An empty value or missing clipboard handler disables copying. Very narrow fields omit the button.
+    ///
+    /// @param id Stable ID for the field, unique in the current ImGui ID scope.
+    /// @param value Single-line UTF-8 text borrowed for this call.
+    /// @param options Width, disabled state, icons, tooltips and input group styling.
+    /// @return True only when the button sends the value to Dear ImGui's clipboard handler.
+    [[nodiscard]] bool CopyField(
+        std::string_view id,
+        std::string_view value,
+        const CopyFieldOptions& options = {}
+    );
+
 } // namespace ImGida

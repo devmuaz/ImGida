@@ -6,7 +6,6 @@
 #include <ImGida/Popover.hpp>
 #include <ImGida/Tooltip.hpp>
 #include <algorithm>
-#include "AddonAction.hpp"
 
 // Fill inside the Lucide outline so toggling keeps the same silhouette.
 static void FilledStar(ImDrawList& draw, ImVec2 center, float diameter, ImU32 ink) {
@@ -22,9 +21,10 @@ static void FilledStar(ImDrawList& draw, ImVec2 center, float diameter, ImU32 in
 
 bool InputGroupButton(const ImGida::Theme& theme, float scale) {
     using namespace ImGida;
-    static std::string link = "https://www.glfw.org/", domain, query;
-    static double copiedUntil = 0;
+    static std::string domain, query;
     static bool favorite = false;
+    constexpr float inlineActionSize = 22;
+    const float inlineActionInset = (theme.ControlDimensions().height - inlineActionSize) / 2;
     constexpr float searchWidth = 58;
     const float available = ImGui::GetContentRegionAvail().x / scale;
     const float hintWidth = std::clamp(available - searchWidth - 12, 160.f, 288.f);
@@ -34,23 +34,9 @@ bool InputGroupButton(const ImGida::Theme& theme, float scale) {
     muted.text = theme.mutedText;
     {
         ThemeScope scope(muted, scale);
-        (void)InputGroup(
-            "link", link, {.readOnly = true},
-            {
-                .trailing =
-                    [&] {
-                        const bool copied = ImGui::GetTime() < copiedUntil;
-                        if (AddonAction(
-                                theme, scale, "copy", copied ? Lucide::ImGui::Check : Lucide::ImGui::Copy
-                            )) {
-                            ImGui::SetClipboardText(link.c_str());
-                            copiedUntil = ImGui::GetTime() + 1.5;
-                        }
-                        Tooltip(copied ? "Copied" : "Copy link");
-                    },
-                .trailingWidth = inlineActionSize,
-                .addonInset = inlineActionInset,
-            }
+        (void)CopyField(
+            "link", "https://www.glfw.org/",
+            {.copyIcon = Lucide::ImGui::Copy, .copiedIcon = Lucide::ImGui::Check, .copyLabel = "Copy link"}
         );
     }
 

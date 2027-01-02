@@ -1,7 +1,11 @@
+#include <ImGida/Clipboard.hpp>
 #include <ImGida/InputGroup.hpp>
 #include <ImGida/Theme.hpp>
+#include <ImGida/Tooltip.hpp>
+#include "detail/Icons.hpp"
 #include "detail/TextEditor.hpp"
 #include <algorithm>
+#include <functional>
 
 namespace ImGida {
     bool InputGroup(
@@ -177,5 +181,55 @@ namespace ImGida {
             ImGui::PopItemWidth();
             return changed;
         });
+    }
+
+    bool CopyField(std::string_view id, std::string_view value, const CopyFieldOptions& options) {
+        const auto& theme = CurrentTheme();
+        const float side = theme.metrics.extraSmall.height;
+        bool copied = false;
+        std::string text(value);
+        InputGroupSlots slots;
+        slots.trailingWidth = side;
+        slots.trailingInset = std::max(0.f, (theme.ControlDimensions().height - side) / 2);
+        slots.trailing = [&] {
+            if (ImGui::GetContentRegionAvail().x + 1 < side * CurrentScale())
+                return;
+            auto& storage = *ImGui::GetStateStorage();
+            const auto until = ImGui::GetID("copied-until");
+            const auto source = ImGui::GetID("copied-value");
+            const auto now = static_cast<float>(ImGui::GetTime());
+            const auto fingerprint = [&] {
+                return static_cast<int>(std::hash<std::string_view>{}(value));
+            };
+            bool feedback = now < storage.GetFloat(until);
+            if (feedback && storage.GetInt(source) != fingerprint()) {
+                storage.SetFloat(until, 0);
+                feedback = false;
+            }
+            const Icon idle = options.copyIcon ? options.copyIcon : Detail::Icons::Copy;
+            const Icon done = options.copiedIcon ? options.copiedIcon : Detail::Icons::Selected;
+            const bool enabled = !value.empty() && CanCopyToClipboard();
+            const bool clicked = Button(
+                "copy", "",
+                {.size = Size::ExtraSmall,
+                 .variant = ButtonVariant::Ghost,
+                 .state = enabled ? ButtonState::Ready : ButtonState::Disabled,
+                 .icon = feedback ? done : idle,
+                 .showDisabledIcon = false,
+                 .style = {.foreground = theme.mutedText}}
+            );
+            copied = clicked && CopyToClipboard(value);
+            if (copied) {
+                storage.SetFloat(until, now + 1.5f);
+                storage.SetInt(source, fingerprint());
+            }
+            Tooltip(copied || feedback ? options.copiedLabel : options.copyLabel);
+        };
+        (void)InputGroup(
+            id, text,
+            {.width = options.width, .disabled = options.disabled, .readOnly = true, .style = options.style},
+            slots
+        );
+        return copied;
     }
 } // namespace ImGida

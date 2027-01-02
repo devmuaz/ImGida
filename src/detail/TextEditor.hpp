@@ -12,10 +12,22 @@ namespace ImGida::Detail {
     inline constexpr float textareaPaddingY = 11;
     inline constexpr float gripHeight = 10;
 
+    // A string may move during a resize callback. Fixed storage stays in place for the entire edit.
+    struct EditorBuffer {
+        std::string* dynamic = nullptr;
+        std::span<char> fixed;
+
+        EditorBuffer(std::string& text) : dynamic(&text) {
+        }
+
+        EditorBuffer(std::span<char> buffer) : fixed(buffer) {
+        }
+    };
+
     void EditorFocus(const ThemeSelection& style, bool invalid, bool active, ImDrawFlags corners = 0);
     bool Editor(
         std::string_view id,
-        std::string& value,
+        EditorBuffer buffer,
         const InputOptions& opt,
         float multilineHeight,
         bool grouped,

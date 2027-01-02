@@ -7,7 +7,9 @@
 #include <ImGida/InputGroup.hpp>
 
 #include <cmath>
+#include <span>
 #include <string>
+#include <string_view>
 
 namespace ImGida::Tests {
     void InputStates(const Theme& theme, float scale) {
@@ -123,5 +125,52 @@ namespace ImGida::Tests {
         host.io.AddInputCharactersUTF8("café");
         host.Frame(filtered);
         Check(unicode == "é", "the filter receives Unicode code points");
+    }
+
+    void BoundedInput() {
+        Host host;
+        host.io.ConfigMacOSXBehaviors = false;
+        ImGui::GetPlatformIO().Platform_GetClipboardTextFn = [](ImGuiContext*) {
+            return "a@é界";
+        };
+        char storage[6] = {};
+        storage[5] = '!';
+        int edits = 0, submissions = 0;
+        ImVec2 pos{};
+        InputOptions options{
+            .width = 170, .onSubmit = [&] { ++submissions; }, .filter = [](char32_t c) { return c != U'@'; }};
+        const Content body = [&] {
+            edits += Input("bounded", std::span(storage).first(5), options);
+            const auto start = ImGui::GetItemRectMin();
+            pos = {start.x + 12, start.y + 12};
+            Check(storage[5] == '!', "input respects the supplied subspan");
+        };
+        host.Frame(body);
+        host.Click(pos, body);
+        host.io.AddKeyEvent(ImGuiMod_Ctrl, true);
+        host.Key(ImGuiKey_V, body);
+        host.io.AddKeyEvent(ImGuiMod_Ctrl, false);
+        host.Frame(body);
+        Check(
+            std::string_view(storage) == "aé" && edits == 1, "paste filters and preserves whole characters"
+        );
+        host.io.AddInputCharactersUTF8("界");
+        host.Frame(body);
+        Check(std::string_view(storage) == "aé" && edits == 1, "partial UTF-8 input is rejected");
+        host.io.AddInputCharactersUTF8("bc");
+        host.Frame(body);
+        Check(std::string_view(storage) == "aéb" && edits == 2, "one byte remains for the terminator");
+        host.Key(ImGuiKey_Enter, body);
+        Check(submissions == 1 && edits == 2, "submission is distinct from a fixed-buffer edit");
+        options.readOnly = true;
+        host.Click(pos, body);
+        host.Key(ImGuiKey_Backspace, body);
+        Check(std::string_view(storage) == "aéb" && edits == 2, "read-only fixed input blocks deletion");
+
+        host.Frame([&] {
+            char invalid[] = {'x', 'y'};
+            Check(!Input("empty", std::span<char>{}), "empty input storage is skipped");
+            Check(!Input("invalid", invalid), "input storage without a terminator is skipped");
+        });
     }
 } // namespace ImGida::Tests

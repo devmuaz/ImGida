@@ -5,9 +5,39 @@
 #include <ImGida/AlertDialog.hpp>
 #include <ImGida/Dialog.hpp>
 #include <ImGida/Layout.hpp>
+#include <ImGida/Window.hpp>
 
 namespace ImGida::Tests {
+    static void DialogAppearance() {
+        Host host;
+        bool open = true, showRows = true;
+        int dialogStarts = 0, listStarts = 0;
+        const Content dialog = [&] {
+            dialogStarts += IsWindowAppearing();
+            if (showRows)
+                ScrollArea("rows", [&] { listStarts += IsWindowAppearing(); }, {.height = 60});
+        };
+        const Content body = [&] {
+            Dialog("picker", "Choose", "", open, dialog, {.height = 220});
+        };
+        host.Frame(body);
+        host.Frame(body);
+        Check(dialogStarts == 1 && listStarts == 1, "dialog and list appear once on opening");
+        showRows = false;
+        host.Frame(body);
+        showRows = true;
+        host.Frame(body);
+        Check(dialogStarts == 1 && listStarts == 2, "an inserted scroll area appears independently");
+        host.Key(ImGuiKey_Escape, body);
+        host.Frame(body);
+        open = true;
+        host.Frame(body);
+        host.Frame(body);
+        Check(dialogStarts == 2 && listStarts == 3, "reopening the dialog restores both appearance events");
+    }
+
     void Modals() {
+        DialogAppearance();
         Host host;
         bool open = false;
         bool alert = false;

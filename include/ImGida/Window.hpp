@@ -50,6 +50,11 @@ namespace ImGida {
     /// The callback runs only when the body is visible.
     void Window(std::string_view id, const Content& content, const WindowOptions& options = {});
 
+    /// Return true on the first frame the current window is submitted or when it reopens.
+    /// Call inside the content callback that owns the initial focus or scroll position.
+    /// Nested windows, including dialog bodies and scroll areas, report their own appearance.
+    [[nodiscard]] bool IsWindowAppearing();
+
     /// A borderless top-level surface that tracks the main viewport's work area.
     /// No padding, rounding, scrolling, or saved geometry. Place scrollable regions inside.
     void Workspace(std::string_view id, const Content& content, const Style& style = {});

@@ -140,7 +140,7 @@ namespace ImGida {
         const bool field = component == Component::Input || component == Component::InputGroup ||
                            component == Component::SearchField || component == Component::NumberInput ||
                            component == Component::Select || component == Component::Combobox ||
-                           component == Component::Tabs;
+                           component == Component::Tabs || component == Component::PasswordField;
         if (field && t.controlSize != Size::Standard) {
             metrics.radius = Detail::ButtonRadius(t.controlSize, metrics.radius);
             metrics.iconSize *= Detail::ButtonIconSize(t.controlSize, false) / 16.f;

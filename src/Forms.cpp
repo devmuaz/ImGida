@@ -1,5 +1,6 @@
 #include <ImGida/Forms.hpp>
 #include <ImGida/InputGroup.hpp>
+#include <ImGida/Tooltip.hpp>
 
 #include "detail/Icons.hpp"
 #include "detail/Primitives.hpp"
@@ -66,6 +67,68 @@ namespace ImGida {
         if (cleared || refocus)
             storage->SetBool(key, cleared);
         return cleared || edited;
+    }
+
+    bool PasswordField(
+        std::string_view id,
+        std::span<char> buffer,
+        bool& revealed,
+        const PasswordFieldOptions& options
+    ) {
+        if (std::find(buffer.begin(), buffer.end(), '\0') == buffer.end())
+            return false;
+        const ComponentScope scope(Component::PasswordField, options.style);
+        Detail::Skin skin(id);
+        const auto& theme = scope.GetTheme();
+        const float width = skin.Width(options.width) / scope.Scale();
+        const bool icons = options.showIcon && options.hideIcon;
+        ButtonOptions action{.size = Size::ExtraSmall,
+                             .variant = ButtonVariant::Ghost,
+                             .icon = icons ? (revealed ? options.hideIcon : options.showIcon) : nullptr,
+                             .showDisabledIcon = false,
+                             .style = {.foreground = theme.mutedText}};
+        // Reserve the same space in either state so revealing the text never moves the editor.
+        action.width =
+            icons ? ButtonWidth("", action)
+                  : std::max(ButtonWidth(options.showLabel, action), ButtonWidth(options.hideLabel, action));
+        InputGroupSlots slots;
+        if (width >= 2 * action.width + theme.ControlDimensions().paddingX * 2) {
+            slots.trailingWidth = action.width;
+            slots.trailingInset =
+                std::max(0.f, (theme.ControlDimensions().height - theme.metrics.extraSmall.height) / 2);
+            slots.trailing = [&] {
+                const auto label = revealed ? options.hideLabel : options.showLabel;
+                if (Button("visibility", icons ? std::string_view{} : label, action))
+                    revealed = !revealed;
+                if (icons)
+                    Tooltip(label);
+            };
+        }
+        bool submitted = false;
+        const auto editor = [&](ImVec2) {
+            ImGuiInputTextFlags flags = ImGuiInputTextFlags_NoUndoRedo | ImGuiInputTextFlags_EnterReturnsTrue;
+            if (!revealed)
+                flags |= ImGuiInputTextFlags_Password;
+            // Reset only the text editor. The input group's child window and button retain their IDs.
+            ImGui::PushID(static_cast<int>(options.revision));
+            submitted = ImGui::InputTextWithHint(
+                "##editor", options.placeholder ? options.placeholder : "", buffer.data(), buffer.size(),
+                flags
+            );
+            ImGui::PopID();
+            return ImGui::IsItemEdited();
+        };
+        const bool edited = InputGroup(
+            "password", editor,
+            {.width = width,
+             .disabled = options.disabled,
+             .invalid = options.invalid,
+             .style = scope.GetStyle()},
+            slots
+        );
+        if (submitted && options.onSubmit)
+            options.onSubmit();
+        return edited;
     }
 
     namespace {

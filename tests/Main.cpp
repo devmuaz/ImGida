@@ -158,9 +158,11 @@ int main(int argc, char** argv) {
     }
     RUN(InputGroup, InputGroupStates, themes);
     RUN(InputGroup, InputGroupCustomSlots, themes);
+    RUN(InputGroup, CopyFieldInteractions, themes);
     RUN(Textarea, TextareaStates, themes);
     RUN(Input, InputStates, themes);
     RUN(Input, InputFocus);
+    RUN(Input, BoundedInput);
     RUN(Item, ItemMenu);
     RUN(Filtering, Filtering, false);
     RUN(Filtering, Filtering, true);

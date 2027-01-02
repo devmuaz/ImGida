@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [v0.5.0](https://github.com/devmuaz/ImGida/releases/tag/v0.5.0) — 2027-01-02
+
+### Added
+
+- `PasswordField` edits a fixed-size buffer with a visibility button, independent Enter submission and an editor reset when the host replaces the password.
+- `CopyField` displays selectable, read-only text with an inline button that copies the entire value and briefly confirms the action.
+- `Input` also edits fixed-capacity UTF-8 buffers in place through `std::span<char>`. Typing and pasting respect character boundaries.
+- `IsWindowAppearing` lets a window, dialog or scroll area set initial focus or reveal a selection each time it opens.
+- `CanCopyToClipboard` and `CopyToClipboard` let custom copy actions use the same host clipboard support as `CopyField`.
+
 ## [v0.4.0](https://github.com/devmuaz/ImGida/releases/tag/v0.4.0) — 2027-01-02
 
 ### Added

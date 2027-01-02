@@ -1,5 +1,6 @@
 #include "Interactions.hpp"
 #include "support/Check.hpp"
+#include "support/Helpers.hpp"
 #include "support/Host.hpp"
 
 #include <ImGida/Button.hpp>
@@ -123,6 +124,78 @@ namespace ImGida::Tests {
             host.Click({60, 24}, body);
             host.Key(ImGuiKey_KeypadEnter, body);
             Check(submissions == 2 && edits == 4, "keypad Enter submits the focused search field");
+        }
+
+        void Password(float scale, bool icons) {
+            Host host;
+            auto theme = DarkTheme();
+            theme.controlSize = Size::Compact;
+            ImGui::GetStyle().FontScaleDpi = scale;
+            char buffer[5]{};
+            int edits = 0, submissions = 0;
+            bool revealed = false, disabled = false;
+            unsigned revision = 0;
+            ImVec2 input{}, action{};
+            const Content body = [&] {
+                ThemeScope scope(theme, scale);
+                edits += PasswordField(
+                    "password", buffer, revealed,
+                    {.width = 240,
+                     .disabled = disabled,
+                     .showIcon = icons ? TestIcon : nullptr,
+                     .hideIcon = icons ? TestIcon : nullptr,
+                     .onSubmit = [&] { ++submissions; },
+                     .revision = revision}
+                );
+                const auto size = ImGui::GetItemRectSize();
+                Check(size.x == 240 * scale && size.y == 28 * scale, "compact password field fits one row");
+                const auto end = ImGui::GetItemRectMax();
+                input = {end.x - 150 * scale, end.y - 14 * scale};
+                action = {end.x - 14 * scale, input.y};
+            };
+            const auto type = [&](const char* text) {
+                host.io.AddInputCharactersUTF8(text);
+                host.Frame(body);
+            };
+            host.Frame(body);
+            host.Click(input, body);
+            type("abcde");
+            Check(std::string_view(buffer) == "abcd" && edits == 1, "password reserves its terminator");
+            host.Key(ImGuiKey_Enter, body);
+            Check(submissions == 1 && edits == 1, "Enter submits the password independently of edits");
+            host.Click(action, body);
+            Check(revealed && edits == 1 && submissions == 1, "revealing only toggles visibility");
+            host.Click(input, body);
+            host.Key(ImGuiKey_Backspace, body);
+            const auto modifier = host.io.ConfigMacOSXBehaviors ? ImGuiMod_Super : ImGuiMod_Ctrl;
+            host.io.AddKeyEvent(modifier, true);
+            host.Key(ImGuiKey_Z, body);
+            host.io.AddKeyEvent(modifier, false);
+            host.Frame(body);
+            Check(std::string_view(buffer) == "abc" && edits == 2, "revealed passwords disable undo");
+            buffer[0] = '\0';
+            ++revision;
+            host.Frame(body);
+            type("x");
+            Check(!buffer[0] && edits == 2, "a new revision drops the previous active editor");
+            host.Click(action, body);
+            Check(!revealed, "visibility button masks the password again");
+            disabled = true;
+            host.Click(action, body);
+            host.Click(input, body);
+            type("y");
+            host.Key(ImGuiKey_KeypadEnter, body);
+            Check(!revealed && !buffer[0] && edits == 2 && submissions == 1, "disabled password is inert");
+            disabled = false;
+            host.Click(input, body);
+            type("z");
+            host.Key(ImGuiKey_KeypadEnter, body);
+            Check(std::string_view(buffer) == "z" && submissions == 2, "new password submits by keypad");
+            host.Frame([&] {
+                char invalid[] = {'x', 'y'};
+                Check(!PasswordField("empty", {}, revealed), "empty password buffer is skipped");
+                Check(!PasswordField("invalid", invalid, revealed), "unterminated password is skipped");
+            });
         }
 
         void Numeric() {
@@ -677,6 +750,8 @@ namespace ImGida::Tests {
         Navigation();
         NavigationMotion();
         Search();
+        Password(1, false);
+        Password(1.5f, true);
         Numeric();
         ResponsiveRow();
         GroupedFormRow(1);

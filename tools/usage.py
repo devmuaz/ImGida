@@ -62,7 +62,7 @@ GROUPS = {
 TOPIC_LINKS = {
     "Customization": "Styles, rendering and motion",
     "Layout": "Rows, stacks, grids and containers",
-    "Forms": "Search, numbers and form rows",
+    "Forms": "Search, passwords, numbers and form rows",
     "Feedback": "Skeletons and toasts",
     "Disclosure": "Collapsibles and accordions",
     "Navigation": "Sidebar",

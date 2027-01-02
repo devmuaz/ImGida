@@ -210,6 +210,10 @@ namespace ImGida {
             Contents(scope, content);
     }
 
+    bool IsWindowAppearing() {
+        return ImGui::IsWindowAppearing();
+    }
+
     void Workspace(std::string_view id, const Content& content, const Style& style) {
         const auto* viewport = ImGui::GetMainViewport();
         if (viewport->WorkSize.x <= 0 || viewport->WorkSize.y <= 0)

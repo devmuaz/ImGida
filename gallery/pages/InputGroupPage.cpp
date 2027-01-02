@@ -18,7 +18,8 @@ namespace Gallery {
              384, 416, &align},
             {"Icon", "", Samples::InputGroupIcon, 384, 320},
             {"Text", "", Samples::InputGroupText, 384, 320},
-            {"Button", "", Samples::InputGroupButton, 384, 288},
+            {"Button", "Copy the full link, inspect the domain or submit a search.",
+             Samples::InputGroupButton, 384, 288},
             {"Kbd", "Press Ctrl+K or Command+K to focus search.", Samples::InputGroupKbd, 384, 160},
             {"Dropdown", "", Samples::InputGroupDropdown, 384, 224},
             {"Spinner", "", Samples::InputGroupSpinner, 384, 320},
@@ -48,6 +49,8 @@ namespace Gallery {
              "Override just the right inset, e.g. 6 for a 20-pixel keycap."},
             {"editor", "InputGroupControl", "Optional",
              "Custom control in place of value. Return true on an edit."},
+            {"copyIcon, copiedIcon", "Icon", "Built-in", "CopyField action and feedback icons."},
+            {"copyLabel, copiedLabel", "std::string_view", "Copy, Copied", "CopyField button tooltips."},
         };
     } // namespace
 
@@ -64,9 +67,12 @@ namespace Gallery {
             "const InputOptions& options, const InputGroupSlots& slots);\n"
             "    bool InputGroup(std::string_view id, const InputGroupControl& editor, "
             "const InputOptions& options = {}, const InputGroupSlots& slots = {});\n"
+            "    bool CopyField(std::string_view id, std::string_view value, "
+            "const CopyFieldOptions& options = {});\n"
             "}",
-            "The return value reports text edits. Handle actions inside their slots. "
-            "For custom controls, submit the editor last so the shared border follows focus.",
+            "InputGroup reports text edits. Handle actions inside their slots. "
+            "For custom controls, submit the editor last so the shared border follows focus. "
+            "CopyField returns true when its button copies the full read-only value.",
             parameters};
         page.Draw(theme, codeFont, scale);
     }

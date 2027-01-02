@@ -11,13 +11,40 @@ static_assert(ImGida::Color::RGB(0xFF0000).x == 1.f);
 #include "support/Check.hpp"
 #include "support/Host.hpp"
 
+#include <ImGida/Clipboard.hpp>
 #include <ImGida/ContextMenu.hpp>
 #include <ImGida/DropdownMenu.hpp>
 #include <ImGida/Field.hpp>
 #include <ImGida/Popover.hpp>
 
+#include <string>
+
 namespace ImGida::Tests {
+    static void ClipboardWriter() {
+        std::string clipboard;
+        Host host;
+        auto& platform = ImGui::GetPlatformIO();
+        platform.Platform_SetClipboardTextFn = nullptr;
+        Check(!CanCopyToClipboard() && !CopyToClipboard("text"), "copy needs a host clipboard writer");
+        platform.Platform_ClipboardUserData = &clipboard;
+        platform.Platform_SetClipboardTextFn = [](ImGuiContext*, const char* text) {
+            *static_cast<std::string*>(ImGui::GetPlatformIO().Platform_ClipboardUserData) = text;
+        };
+        constexpr std::string_view text = "one\ncafé";
+        const std::string source = std::string(text) + " trailing";
+        Check(CanCopyToClipboard(), "copy detects the installed writer");
+        Check(
+            CopyToClipboard(std::string_view(source).substr(0, text.size())) && clipboard == text,
+            "copy sends exactly the borrowed multiline UTF-8 range"
+        );
+        Check(
+            !CopyToClipboard({}) && !CopyToClipboard({"a\0b", 3}) && clipboard == text,
+            "empty and embedded-null ranges leave the clipboard untouched"
+        );
+    }
+
     void ImGuiInterop() {
+        ClipboardWriter();
         Host host;
         bool disabled = false, inside = false, outside = false;
         ImVec2 fieldPoint{}, hostPoint{};

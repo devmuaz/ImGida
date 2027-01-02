@@ -4,6 +4,7 @@
 #include <ImGida/Theme.hpp>
 
 #include <optional>
+#include <span>
 #include <string>
 
 namespace ImGida {
@@ -48,6 +49,59 @@ namespace ImGida {
         std::string_view id,
         std::string& query,
         const SearchFieldOptions& options = {}
+    );
+
+    /// Appearance and interaction settings for a fixed-capacity password editor.
+    struct PasswordFieldOptions {
+        /// Borrowed, null-terminated UTF-8 hint displayed when the buffer is empty.
+        const char* placeholder = "";
+
+        /// Width in logical pixels, including the visibility button. Zero fills the available row.
+        float width = 0;
+
+        /// Disable editing, submission and the visibility button.
+        bool disabled = false;
+
+        /// Highlight the field with a validation border. The caller validates the value.
+        bool invalid = false;
+
+        /// Icon for revealing the password. Supply both icons to replace the text buttons.
+        Icon showIcon = nullptr;
+
+        /// Icon for masking the password again.
+        Icon hideIcon = nullptr;
+
+        /// Label for the reveal action. Used as a tooltip with icons.
+        std::string_view showLabel = "Show";
+
+        /// Label for the hide action. Used as a tooltip with icons.
+        std::string_view hideLabel = "Hide";
+
+        /// Override the active theme and enclosing style scopes for this field.
+        Style style{};
+
+        /// Called when Enter submits the editor, independently of text edits.
+        Content onSubmit{};
+
+        /// Increment when clearing or replacing the buffer externally to discard active editing state.
+        unsigned revision = 0;
+    };
+
+    /// Edit a password in place. The visibility button is omitted in narrow fields. Undo and redo
+    /// are disabled even when the password is visible. Masking affects only the display. The host
+    /// owns the plain text and is responsible for clearing it.
+    ///
+    /// @param id Stable ID for the field, unique in the current ImGui ID scope.
+    /// @param[in,out] buffer Writable UTF-8 storage including space for the terminating null byte.
+    ///     An empty span or one without a terminator skips the field.
+    /// @param[in,out] revealed Keep this flag across frames. Initialize it to false to mask the text.
+    /// @param options Width, visibility actions, submission callback and buffer revision.
+    /// @return True only when the text changes. Toggling visibility alone returns false.
+    [[nodiscard]] bool PasswordField(
+        std::string_view id,
+        std::span<char> buffer,
+        bool& revealed,
+        const PasswordFieldOptions& options = {}
     );
 
     /// Constraints and presentation for a numeric editor. Only edits are clamped. The editor is

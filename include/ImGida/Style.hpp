@@ -81,7 +81,8 @@ namespace ImGida {
         Splitter,        ///< Resizable panes and their divider.
         Property,        ///< Label and value pairs.
         Sparkline,       ///< Small inline charts.
-        Steps            ///< Ordered progress through a sequence.
+        Steps,           ///< Ordered progress through a sequence.
+        PasswordField    ///< Fixed-capacity password editors with a visibility action.
     };
 
     /// Font settings for one text role. An explicit component style takes precedence.

@@ -79,7 +79,7 @@ namespace ImGida::Detail {
         }
 
         struct EditorCallbacks {
-            std::string& value;
+            std::string* value;
             const InputOptions& options;
 
             static int Apply(ImGuiInputTextCallbackData* event) {
@@ -87,9 +87,9 @@ namespace ImGida::Detail {
                 if (event->EventFlag == ImGuiInputTextFlags_CallbackCharFilter)
                     return editor.options.filter(event->EventChar) ? 0 : 1;
                 if (event->EventFlag == ImGuiInputTextFlags_CallbackResize) {
-                    editor.value.resize(static_cast<std::size_t>(event->BufTextLen));
+                    editor.value->resize(static_cast<std::size_t>(event->BufTextLen));
                     // Resizing can move the buffer. ImGui writes the edit through this pointer.
-                    event->Buf = editor.value.data();
+                    event->Buf = editor.value->data();
                 }
                 return 0;
             }
@@ -183,7 +183,7 @@ namespace ImGida::Detail {
 
     bool Editor(
         std::string_view id,
-        std::string& value,
+        EditorBuffer buffer,
         const InputOptions& opt,
         float multilineHeight,
         bool grouped,
@@ -244,8 +244,8 @@ namespace ImGida::Detail {
             skin.Color(ImGuiCol_Text, *paint.foreground);
         if (!grouped && paint.border)
             skin.Color(ImGuiCol_Border, *paint.border);
-        EditorCallbacks callbacks{value, opt};
-        ImGuiInputTextFlags inputFlags = ImGuiInputTextFlags_CallbackResize;
+        EditorCallbacks callbacks{buffer.dynamic, opt};
+        ImGuiInputTextFlags inputFlags = buffer.dynamic ? ImGuiInputTextFlags_CallbackResize : 0;
         if (opt.filter)
             inputFlags |= ImGuiInputTextFlags_CallbackCharFilter;
         if (selectAll)
@@ -268,6 +268,8 @@ namespace ImGida::Detail {
         bool changed;
         ImVec2 end;
         if (multilineHeight > 0) {
+            IM_ASSERT(buffer.dynamic);
+            auto& value = *buffer.dynamic;
             inputFlags |= ImGuiInputTextFlags_WordWrap;
             float height = multilineHeight * s;
             if (resize) {
@@ -288,9 +290,11 @@ namespace ImGida::Detail {
             MultilineHint(value, opt.placeholder, hint);
         } else {
             ImGui::SetNextItemWidth(width);
+            char* data = buffer.dynamic ? buffer.dynamic->data() : buffer.fixed.data();
+            const auto capacity = buffer.dynamic ? buffer.dynamic->capacity() + 1 : buffer.fixed.size();
             changed = ImGui::InputTextWithHint(
-                "##editor", opt.placeholder ? opt.placeholder : "", value.data(), value.capacity() + 1,
-                inputFlags, EditorCallbacks::Apply, &callbacks
+                "##editor", opt.placeholder ? opt.placeholder : "", data, capacity, inputFlags,
+                EditorCallbacks::Apply, &callbacks
             );
             if (opt.onSubmit && !opt.disabled && (ImGui::IsItemActive() || ImGui::IsItemDeactivated()) &&
                 (ImGui::IsKeyPressed(ImGuiKey_Enter, false) ||

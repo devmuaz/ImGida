@@ -3,6 +3,7 @@
 #include <ImGida/Style.hpp>
 
 #include <functional>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -46,6 +47,16 @@ namespace ImGida {
     /// @param options Hint, width, validation appearance and editing rules.
     /// @return True in a frame where the editor changes the text.
     [[nodiscard]] bool Input(std::string_view id, std::string& value, const InputOptions& options = {});
+
+    /// Edit a single line directly in fixed-capacity storage. The byte limit includes the terminating
+    /// null byte. Typed and pasted text stops at a complete UTF-8 character when space runs out.
+    ///
+    /// @param id Stable ID for the editor, unique in the current ImGui ID scope.
+    /// @param[in,out] buffer Caller-owned, null-terminated UTF-8 text. Pass a writable character array
+    ///     or a span covering its full capacity. Empty or unterminated buffers skip the editor.
+    /// @param options The same hint, width, validation and editing rules as the string overload.
+    /// @return True only when the text changes. Submitting with Enter calls options.onSubmit separately.
+    [[nodiscard]] bool Input(std::string_view id, std::span<char> buffer, const InputOptions& options = {});
 
     /// Presentation of the trigger for a host-provided file picker.
     struct FileInputOptions {

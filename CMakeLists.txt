@@ -38,6 +38,7 @@ set(ImGida_components
     Layout
     Typography
     Window
+    Clipboard
     Navigation
     Forms
     Disclosure
