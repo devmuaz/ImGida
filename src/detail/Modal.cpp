@@ -94,7 +94,7 @@ namespace ImGida::Detail {
                 ImGui::SetCursorScreenPos(start);
             }
             {
-                FontScope face(t.mediumFont, ImGui::GetStyle().FontSizeBase * 16 / 14);
+                const auto face = TitleFont(t);
                 const float pad = separate ? std::max(0.f, (compact - ImGui::GetFontSize()) / 2) : 0;
                 Text(title, t.text, {.tight = true, .rightInset = right + closeSize, .paddingY = pad});
             }

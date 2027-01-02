@@ -55,6 +55,7 @@ namespace ImGida {
         Content onLink{};
 
         /// Override the active theme and enclosing style scopes for this instance.
+        /// A non-null style.font takes precedence over the theme's heading font for the title.
         Style style{};
 
         /// Clear open on confirmation. Set false to handle Confirm while the prompt stays open, for
@@ -76,7 +77,7 @@ namespace ImGida {
     /// clicks leave the prompt open.
     ///
     /// @param id Stable ID for the confirmation prompt, unique in the current ImGui ID scope.
-    /// @param title Heading describing the decision.
+    /// @param title Decision to present. By default it uses the heading font at the dialog's title size.
     /// @param description Wrapping explanation of the action and its consequences.
     /// @param[in,out] open Set true to present the dialog. Dismissal sets it to false.
     /// @param confirm Non-null, null-terminated UTF-8 confirmation label.
@@ -95,7 +96,7 @@ namespace ImGida {
     /// cancels unless busy. Backdrop clicks leave the prompt open.
     ///
     /// @param id Stable ID for the confirmation prompt, unique in the current ImGui ID scope.
-    /// @param title Heading describing the decision.
+    /// @param title Decision to present. By default it uses the heading font at the dialog's title size.
     /// @param description Wrapping explanation of the action and its consequences.
     /// @param[in,out] open Set true to present the prompt. Cancellation clears it. Confirmation clears
     ///     it only when closeOnConfirm is true.

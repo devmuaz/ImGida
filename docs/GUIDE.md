@@ -44,7 +44,9 @@ Pass the preferred pane extent by reference and supply one callback per pane. Se
 
 Give `FormRow` a label, a control callback and an optional description. It stacks the control below the label at narrow widths. For a variable-width control, supply `measureControl` to return the preferred width in logical pixels under the row's font. It takes precedence over `controlWidth` and the control is drawn once. `SearchField` and `NumberInput` own the editor interactions. [Responsive controls](PATTERNS.md#responsive-controls-and-optional-details)
 
-[`PasswordField`](USAGE.md#example-formspasswordfield) edits a null-terminated character buffer in place. Pass a persistent `bool` initialized to `false` for visibility. Supply `showIcon` and `hideIcon` to use icon buttons with localized tooltips. Only text edits return true. Enter calls `onSubmit`, and undo stays disabled while the text is visible. When clearing the buffer outside the editor, reset visibility and increment `revision` so an active edit cannot restore the previous value.
+[`PasswordField`](USAGE.md#example-formspasswordfield) edits a null-terminated character buffer in place. Pass a persistent `bool` initialized to `false` for visibility. Supply `showIcon` and `hideIcon` to use icon buttons with localized tooltips. Only text edits return true. Enter calls `onSubmit`. Cut and copy are disabled while masked. Undo and redo stay disabled in both modes.
+
+When clearing or replacing the buffer outside the editor, increment `revision` so an active edit cannot restore the previous value. Set `revealed` to `false` separately to mask the new value.
 
 ## Use Disclosure
 
@@ -313,7 +315,7 @@ bool DrawUsername(std::string& username) {
 
 For fixed-capacity UTF-8 text, pass a writable character array or a `std::span<char>` covering the entire buffer. Keep the storage across frames and reserve one byte for the null terminator. For example, `char code[3] = {};` holds two ASCII letters. Call `ImGida::Input("code", code, {.placeholder = "US"})` to edit it in place. A multibyte character must fit in full.
 
-The default width fills the row. Set `.width` in logical pixels for a fixed width. Use `.readOnly` to allow copying and `.disabled` to block interaction. Password mode masks the display only. The caller's string still holds plain text.
+The default width fills the row. Set `.width` in logical pixels for a fixed width. Use `.readOnly` to prevent edits and `.disabled` to block interaction. Setting `.password = true` masks the text and disables cut and copy. The caller's string or fixed-capacity buffer still holds plain text.
 
 - [Field](../gallery/examples/input/InputField.cpp) associates a clickable label with the editor. Its helper text wraps to fit the available width.
 - [Required](../gallery/examples/input/InputRequired.cpp) sets `FieldOptions::required` for the asterisk. Your application decides when validation runs. Set `.invalid` on both Field and Input to highlight the label and border together.
@@ -383,7 +385,7 @@ Use [`PopoverAtLastItem`](../include/ImGida/Popover.hpp) immediately after the t
 
 Set `multilineHeight` in logical pixels for a wrapping textarea. To focus the editor from a [keyboard shortcut](../gallery/examples/input_group/InputGroupKbd.cpp), set `focusEditor` on the shortcut frame. Clicking a passive add-on also requests editor focus. Disabled groups block all interaction. A read-only editor still allows actions such as Copy.
 
-For read-only links, paths and identifiers, use [`CopyField`](../gallery/examples/input_group/InputGroupButton.cpp). Its button copies the entire value even when the editor shows only part of it. The button briefly shows a check mark after copying. Users can also select and copy a substring with the keyboard. Set `copyLabel` and `copiedLabel` to localize the tooltips.
+For read-only links, paths and identifiers, use [`CopyField`](../gallery/examples/input_group/InputGroupButton.cpp). Its button copies the entire value even when the editor shows only part of it. The check mark lasts up to 1.5 seconds and clears when the value changes. Users can also select and copy a substring with the keyboard. Set `copyLabel` and `copiedLabel` to localize the tooltips.
 
 For a standalone copy action, use [`CanCopyToClipboard()`](../include/ImGida/Clipboard.hpp) to check whether the host provides a clipboard writer. `CopyToClipboard(text)` accepts a UTF-8 string view and returns true when it calls the writer. It skips empty text and ranges containing a null character.
 

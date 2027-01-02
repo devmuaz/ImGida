@@ -29,7 +29,7 @@ namespace ImGida {
                 ImGui::BeginGroup();
                 ImGui::PushStyleVarY(ImGuiStyleVar_ItemSpacing, 2 * s);
                 if (!legend.empty()) {
-                    Detail::FontScope face(t.mediumFont, ImGui::GetStyle().FontSizeBase * 16 / 14);
+                    const auto face = Detail::TitleFont(t);
                     Detail::Text(legend, t.text);
                 }
                 FieldDescription(description);

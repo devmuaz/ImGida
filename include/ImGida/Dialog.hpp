@@ -34,6 +34,7 @@ namespace ImGida {
         DialogFooterAlign footerAlign = DialogFooterAlign::End;
 
         /// Override the active theme and enclosing style scopes for this instance.
+        /// A non-null style.font takes precedence over the theme's heading font for the title.
         Style style{};
 
         /// Total height in logical pixels, limited to the viewport. A positive value takes priority
@@ -76,7 +77,7 @@ namespace ImGida {
     /// Escape, the corner button or a click on the backdrop dismisses it.
     ///
     /// @param id Stable ID for the dialog, unique in the current ImGui ID scope.
-    /// @param title Wrapping heading at the top of the dialog.
+    /// @param title Wrapping title. By default it uses the heading font at the dialog's title size.
     /// @param description Muted text below the heading. Leave empty to omit it.
     /// @param[in,out] open Set true to present the dialog. Dismissal sets it to false.
     /// @param body Submit controls while open. The callback may set open to false to dismiss the dialog.
@@ -95,7 +96,7 @@ namespace ImGida {
     /// false to suppress this. A disabled dialog defers opening until enabled.
     ///
     /// @param id Stable ID for the dialog, unique in the current ImGui ID scope.
-    /// @param title Wrapping heading at the top of the dialog.
+    /// @param title Wrapping title. By default it uses the heading font at the dialog's title size.
     /// @param description Muted text below the heading. Leave empty to omit it.
     /// @param[in,out] open Set true to present the dialog. Dismissal sets it to false.
     /// @param body Submit controls while open. The callback may set open to false to dismiss the dialog.

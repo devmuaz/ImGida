@@ -36,7 +36,8 @@ namespace ImGida {
     /// Display literal UTF-8 text. None of the display functions parse formatting or ID markers.
     void Text(std::string_view text, const TypographyOptions& options = {});
 
-    /// Draw a heading using the theme's heading size and medium font unless a heading font is set.
+    /// Draw a heading using Theme::typography.heading. A null heading font falls back to
+    /// Theme::mediumFont. The component style can override the font and size independently.
     void Heading(std::string_view text, const TypographyOptions& options = {});
 
     /// Draw a block of text using the theme's paragraph style. Long lines wrap by default.

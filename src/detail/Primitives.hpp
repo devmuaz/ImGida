@@ -24,6 +24,10 @@ namespace ImGida::Detail {
 
     float RoleSize(TextStyle role);
 
+    inline ImFont* HeadingFont(const Theme& theme) {
+        return theme.typography.heading.font ? theme.typography.heading.font : theme.mediumFont;
+    }
+
     // Counts each push so a component can return early without leaking host style or identity.
     class Skin {
       public:
@@ -101,6 +105,13 @@ namespace ImGida::Detail {
         FontScope(const FontScope&) = delete;
         FontScope& operator=(const FontScope&) = delete;
     };
+
+    // Dialog titles and field legends share the heading face at their own compact size.
+    [[nodiscard]] inline FontScope TitleFont(const Theme& theme, const Style& style = CurrentStyle()) {
+        return FontScope(
+            style.font ? style.font : HeadingFont(theme), ImGui::GetStyle().FontSizeBase * 16 / 14
+        );
+    }
 
     InteractiveColors VariantColors(const Theme& theme, ButtonVariant variant);
     bool ButtonInRegion(

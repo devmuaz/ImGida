@@ -166,6 +166,13 @@ Pass `.resetScroll = changed` to `ScrollArea` to return to the first result on t
 Set fonts and sizes in `theme.typography` or override them on a single block. To display fixed-width
 code, supply a monospace font from the host's font atlas. Keep borrowed fonts alive while in use.
 
+The font you set for `Heading` in the theme also applies to the titles of `Dialog` and `AlertDialog`
+and to the legend of `FieldSet`.
+An explicit `Style::font` on the component takes priority, followed by `theme.typography.heading.font`,
+`theme.mediumFont` and finally the current font. For a field set, apply the style to `Component::Field`.
+Only `Heading` uses `theme.typography.heading.size`. Titles and legends scale with the active base
+font size, using 16 pixels at a 14-pixel base.
+
 ```cpp
 #include <ImGida/Typography.hpp>
 

@@ -178,8 +178,9 @@ namespace ImGida {
         /// Background of a hovered or keyboard-highlighted menu row.
         Color menuHighlight = neutral.resting.background;
 
-        /// Optional borrowed medium-weight font for labels and actions. Keep it valid while in use. A null
-        /// pointer uses the current font.
+        /// Borrowed medium-weight font for labels and actions. Also used for headings, dialog
+        /// titles and FieldSet legends when typography.heading.font is null. Keep it valid while
+        /// in use. A null pointer uses the current font.
         ImFont* mediumFont = nullptr;
 
         /// Border of focused editors and selection fields. Invalid editors use the destructive color.

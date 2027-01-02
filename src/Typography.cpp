@@ -12,7 +12,7 @@ namespace ImGida {
             const auto& faces = theme.typography;
             switch (kind) {
             case Component::Heading:
-                return {faces.heading.font ? faces.heading.font : theme.mediumFont, faces.heading.size};
+                return {Detail::HeadingFont(theme), faces.heading.size};
             case Component::Paragraph:
                 return faces.paragraph;
             case Component::Caption:

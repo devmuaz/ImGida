@@ -91,7 +91,8 @@ namespace ImGida {
     );
 
     /// Draw a group of fields with an optional heading and description. Fields use a vertical gap of 20
-    /// logical pixels.
+    /// logical pixels. The legend uses the theme's heading font at its own size. A StyleScope for
+    /// Component::Field can override the font.
     ///
     /// @param id Stable ID for the field set, unique in the current ImGui ID scope.
     /// @param legend Heading above the fields. Leave empty to omit it.

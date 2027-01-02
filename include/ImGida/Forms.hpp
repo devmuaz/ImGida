@@ -84,12 +84,13 @@ namespace ImGida {
         Content onSubmit{};
 
         /// Increment when clearing or replacing the buffer externally to discard active editing state.
+        /// This leaves the caller's revealed flag unchanged.
         unsigned revision = 0;
     };
 
-    /// Edit a password in place. The visibility button is omitted in narrow fields. Undo and redo
-    /// are disabled even when the password is visible. Masking affects only the display. The host
-    /// owns the plain text and is responsible for clearing it.
+    /// Edit a password in place. Narrow fields omit the visibility button. Masking disables cut and
+    /// copy. Undo and redo stay disabled even when the password is visible. The host owns the plain
+    /// text and is responsible for clearing it.
     ///
     /// @param id Stable ID for the field, unique in the current ImGui ID scope.
     /// @param[in,out] buffer Writable UTF-8 storage including space for the terminating null byte.

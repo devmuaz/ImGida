@@ -5,7 +5,54 @@
 #include <cmath>
 
 namespace ImGida::Tests {
+    // Each face and size has distinct atlas coordinates, even with the same embedded typeface.
+    static bool DrewGlyph(ImFont* font, float size, ImWchar letter) {
+        const auto* glyph = font->GetFontBaked(size)->FindGlyphNoFallback(letter);
+        for (const auto* list : ImGui::GetDrawData()->CmdLists)
+            for (const auto& vertex : list->VtxBuffer)
+                if (glyph && vertex.uv.x == glyph->U0 && vertex.uv.y == glyph->V0)
+                    return true;
+        return false;
+    }
+
+    static void TitleFonts(Component kind) {
+        Host host;
+        host.io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+        auto theme = LightTheme();
+        host.io.Fonts->Clear();
+        auto* regular = host.io.Fonts->AddFontDefaultVector();
+        theme.mediumFont = host.io.Fonts->AddFontDefaultVector();
+        auto* heading = host.io.Fonts->AddFontDefaultVector();
+        ImGui::GetStyle().FontSizeBase = 14;
+        bool open = true;
+        Style style;
+        const Content scene = [&] {
+            ThemeScope scope(theme);
+            if (kind == Component::Dialog)
+                Dialog("dialog", "Q", "Z", open, {}, {.style = style});
+            else if (kind == Component::AlertDialog)
+                (void)AlertDialog("alert", "Q", "Z", open, {.style = style});
+            else {
+                StyleScope field(Component::Field, style);
+                FieldSet("fields", "Q", {}, "Z");
+            }
+        };
+        host.Frame(scene);
+        host.Frame(scene);
+        Check(DrewGlyph(theme.mediumFont, 16, 'Q'), "title falls back to medium");
+        theme.typography.heading = {heading, 32};
+        host.Frame(scene);
+        Check(DrewGlyph(heading, 16, 'Q'), "title uses the heading face at its own size");
+        Check(DrewGlyph(regular, 14, 'Z'), "title leaves the description in the body face");
+        style.font = regular;
+        host.Frame(scene);
+        Check(DrewGlyph(regular, 16, 'Q'), "explicit title style takes precedence");
+    }
+
     void CustomizationInteractions() {
+        for (const auto kind : {Component::Dialog, Component::AlertDialog, Component::Field})
+            TitleFonts(kind);
+
         static_assert(Color::Hex("#0f08").y == 1);
         static_assert(Color::Hex("#abc").x == 170.f / 255.f);
         static_assert(!Color::TryHex("#NOTHEX"));

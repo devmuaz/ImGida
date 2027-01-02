@@ -10,7 +10,8 @@ namespace ImGida {
         void AlertHeader(
             std::string_view title,
             std::string_view description,
-            const AlertDialogOptions& options
+            const AlertDialogOptions& options,
+            const Style& style
         ) {
             const auto [t, s] = Detail::ThemeSelection::Current();
             const auto origin = ImGui::GetCursorScreenPos();
@@ -43,7 +44,7 @@ namespace ImGida {
             const float width = std::max(1.f, room - left);
             ImVec2 pos{origin.x + left, origin.y + (centered ? inset : 0)};
             if (!title.empty()) {
-                Detail::FontScope face(t.mediumFont, ImGui::GetStyle().FontSizeBase * 16 / 14);
+                const auto face = Detail::TitleFont(t, style);
                 const float line = std::max(22 * s, ImGui::GetFontSize());
                 pos.y +=
                     Detail::TextBlock(title, width, line, true, pos, ImGui::GetColorU32(t.text), centered).y;
@@ -108,7 +109,7 @@ namespace ImGida {
         Detail::Modal(
             id, title, description, open,
             [&] {
-                AlertHeader(title, description, options);
+                AlertHeader(title, description, options, componentScope.GetStyle());
                 if (options.feedback) {
                     ImGui::PushID("##feedback");
                     options.feedback();

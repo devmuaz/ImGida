@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Titles in `Dialog` and `AlertDialog` and legends in `FieldSet` now use `Theme::typography.heading.font` at their existing sizes. An explicit component font takes precedence. The fallback remains `Theme::mediumFont`.
+
+### Documentation
+
+- Documented font selection and sizing for headings, dialog titles and field legends.
+- Clarified how masking affects clipboard shortcuts, how to reset `PasswordField` after replacing its buffer, and when the `CopyField` confirmation clears.
+
 ## [v0.5.0](https://github.com/devmuaz/ImGida/releases/tag/v0.5.0) — 2027-01-02
 
 ### Added

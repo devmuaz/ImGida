@@ -24,11 +24,11 @@ namespace ImGida {
         Dialog,          ///< General-purpose modal dialogs.
         DropdownMenu,    ///< Menus opened by a dropdown trigger.
         Empty,           ///< Empty states and their media.
-        Field,           ///< Form field groups, descriptions and errors.
+        Field,           ///< Form fields, FieldSet legends, descriptions and errors.
         HoverCard,       ///< Preview cards shown from a hover target.
         Icon,            ///< Standalone glyphs drawn with DrawIcon.
         Input,           ///< Single-line text and file inputs.
-        InputGroup,      ///< Editors with leading, trailing or stacked content.
+        InputGroup,      ///< Editors with leading, trailing or stacked content, including CopyField.
         InputOTP,        ///< One-time code entry.
         Item,            ///< Passive rows and interactive ItemButton rows.
         Kbd,             ///< Keyboard shortcut keycaps.
@@ -99,7 +99,9 @@ namespace ImGida {
         /// Base font and size for controls and ordinary text.
         TextStyle body{};
 
-        /// Section headings. A null font falls back to Theme::mediumFont.
+        /// Font and size for Heading. Dialog and AlertDialog titles and FieldSet legends share
+        /// the font but keep their own size. Style::font takes precedence. A null heading font
+        /// falls back to Theme::mediumFont, then to the current font.
         TextStyle heading{nullptr, 22};
 
         /// Labels beside or above form controls.

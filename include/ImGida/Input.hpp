@@ -26,7 +26,7 @@ namespace ImGida {
         /// Highlight the border to show a validation error. The host validates the value.
         bool invalid = false;
 
-        /// Mask single-line text on screen. The caller's string still contains the original text.
+        /// Mask single-line text and disable cut and copy. The caller's buffer retains the plain text.
         bool password = false;
 
         /// Override the active theme and enclosing style scopes for this instance.

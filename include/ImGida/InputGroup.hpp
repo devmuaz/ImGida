@@ -120,9 +120,10 @@ namespace ImGida {
     /// Display read-only text in a single-line input group. Users can select part of the text or
     /// activate the trailing button to copy the full value, including text outside the visible area.
     /// An empty value or missing clipboard handler disables copying. Very narrow fields omit the button.
+    /// Copy feedback lasts up to 1.5 seconds and clears when the displayed value changes.
     ///
     /// @param id Stable ID for the field, unique in the current ImGui ID scope.
-    /// @param value Single-line UTF-8 text borrowed for this call.
+    /// @param value Single-line UTF-8 text without embedded null bytes, borrowed for this call.
     /// @param options Width, disabled state, icons, tooltips and input group styling.
     /// @return True only when the button sends the value to Dear ImGui's clipboard handler.
     [[nodiscard]] bool CopyField(
